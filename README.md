@@ -14,12 +14,12 @@ The core workflow follows a multi-step pipeline from live audio to the patient's
 2. **⏸️ Pause & Get Suggested Questions** — The doctor can pause at any point. The system analyzes the current conversation combined with the patient's full medical history and generates context-aware follow-up questions the doctor might want to ask.
 3. **▶️ Resume** — The doctor resumes recording and continues the consultation. This pause/resume cycle can happen as many times as needed.
 4. **⏹️ Stop & Transcribe** — When the consultation is complete, the doctor stops the recording. The audio is transcribed with Whisper (via Groq) preserving clinical terminology and speaker turns.
-5. **📋 Summarize** — A structured clinical summary (chief complaint, symptoms, diagnosis, treatment, follow-up) is generated with Llama 3.3 70B. The doctor can review and edit it before signing.
+5. **📋 Summarize** — A structured clinical summary (chief complaint, symptoms, diagnosis, treatment, follow-up) is generated with gpt-oss-120b (Groq), falling back to gpt-oss-20b. The doctor can review and edit it before signing.
 6. **📧 Deliver** — The signed summary is sent to the patient's inbox as a clear, plain-language email via Resend — without blocking the clinical workflow.
 
 ## ⚙️ What happens behind the scenes
 
-- Signing a consultation locks it with a server-side timestamp and triggers two background jobs: the transcript is chunked, embedded (Gemini) and indexed for retrieval, and the patient's long-term memory (chronic conditions, allergies, medications, recurring symptoms, master summary) is merged with the new summary through another LLM call.
+- Signing a consultation locks it with a server-side timestamp and also updates two things in the same transaction: the transcript is chunked, embedded (Gemini) and indexed for retrieval, and the patient's long-term memory (chronic conditions, allergies, medications, recurring symptoms, master summary) is merged with the new summary through another LLM call. Both run inside the sign request today.
 - Doctors can ask free-text questions about a patient's history through a chat widget; answers are grounded in a hybrid RAG pipeline (cosine similarity + MySQL FULLTEXT, combined with Reciprocal Rank Fusion) over that patient's indexed consultations.
 - Auth supports email/password, Google OAuth, and the one-click demo login described above.
 - The dashboard shows pending signatures, recent activity, and the doctor's most common chronic conditions/allergies across all patients.
@@ -30,7 +30,7 @@ The core workflow follows a multi-step pipeline from live audio to the patient's
 |---|---|
 | **Frontend** | React 19, TypeScript, Vite, TanStack Query, React Router v7, Tailwind CSS v4, Radix UI / shadcn, Motion (Framer Motion), Axios |
 | **Backend** | Node.js, Express 5, TypeScript, Zod, JWT + httpOnly cookies, Passport (Google OAuth 2.0) |
-| **AI / LLMs** | Groq (Llama 3.3 70B for summaries/chat/suggested questions, Whisper large-v3 for transcription), Google Gemini (`gemini-embedding-001` for embeddings) |
+| **AI / LLMs** | Groq (gpt-oss-120b with gpt-oss-20b as fallback for summaries/chat/suggested questions, Whisper large-v3 for transcription), Google Gemini (`gemini-embedding-001` for embeddings) |
 | **Database** | MySQL (`mysql2`) — hybrid retrieval via in-app cosine similarity + native MySQL FULLTEXT, no dedicated vector DB |
 | **Email** | Resend (transactional email with patient-friendly summaries) |
 | **Monitoring** | UptimeRobot (keep-alive ping for Render free tier) |
@@ -41,7 +41,7 @@ The core workflow follows a multi-step pipeline from live audio to the patient's
 
 The backend is organized into domain modules (`auth`, `patient`, `doctor`, `consultation`, `email`, `ai`) instead of flat layer folders — each module keeps its controller, service and routes together. `ai/` is the exception: it has no routes of its own, it's internal infrastructure consumed by `consultation` (summaries, indexing, suggested questions) and `patient` (RAG chat).
 
-**Auth flow:** JWT access token (15 min) + refresh token (7 days), both in httpOnly, `sameSite=strict` cookies. Login is email/password or Google OAuth via Passport; an axios interceptor on the frontend retries a request once against `/auth/refresh` on a 401 before logging the user out.
+**Auth flow:** JWT access token (15 min) + refresh token (7 days), both in httpOnly cookies (`sameSite=none` and `secure` in production, `lax` in development), with a required custom header on state-changing requests against CSRF. Login is email/password or Google OAuth via Passport; an axios interceptor on the frontend retries a request once against `/auth/refresh` on a 401 before logging the user out.
 
 **RAG pipeline:** when a consultation is signed, its transcript is split into chunks, embedded with Gemini, and stored in MySQL. When a doctor asks a question, the pipeline ranks chunks by cosine similarity and by MySQL FULLTEXT independently, fuses both rankings with Reciprocal Rank Fusion, and feeds the top chunks into the LLM prompt.
 
@@ -118,6 +118,7 @@ FRONTEND_URL=
 ALLOW_REGISTER=
 ALLOW_DEMO=
 RESEND_API_KEY=
+EMAIL_FROM=
 ```
 
 Run the backend:
