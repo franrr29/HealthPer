@@ -40,6 +40,19 @@ export async function create(
   return result.insertId;
 }
 
+export async function findEmptyDraftId(patientId: number, doctorId: number): Promise<number | null> {
+  const [rows] = await conexionDB.query<ConsultationRow[]>(
+    `SELECT id FROM consultations
+     WHERE patient_id = ? AND doctor_id = ? AND status = 'draft'
+       AND COALESCE(TRIM(transcript), '') = '' AND ai_summary IS NULL AND edited_summary IS NULL
+     ORDER BY id DESC
+     LIMIT 1`,
+    [patientId, doctorId]
+  );
+
+  return rows[0]?.id ?? null;
+}
+
 export async function getByIdAndDoctorId(
   consultationId: number,
   doctorId: number

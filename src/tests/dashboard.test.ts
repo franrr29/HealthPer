@@ -60,6 +60,16 @@ describe("dashboard data", () => {
         expect(res.body.data.editedSummaryRate).toBe(0);
     });
 
+    test("reuses an empty draft instead of creating another one", async () => {
+        const patientId = await insertPatient(doctor.id, "Dario");
+        const open = () => doctor.agent.post("/consultations").send({ patient_id: patientId });
+
+        const first = await open();
+        const second = await open();
+
+        expect(second.body.data.id).toBe(first.body.data.id);
+    });
+
     test("does not show another doctor's patient history", async () => {
         const patients = await otherDoctor.agent.get("/patients");
         const res = await doctor.agent.get(`/patients/${patients.body.data.items[0].id}/consultations`);

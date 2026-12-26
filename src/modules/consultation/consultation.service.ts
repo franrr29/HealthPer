@@ -53,7 +53,12 @@ export async function createConsultation(
     return null;
   }
 
-  const id = await consultationRepository.create({ patient_id, transcript }, doctor_id);
+  // opening a consultation and leaving without recording must not pile up empty drafts
+  const emptyDraftId = transcript
+    ? null
+    : await consultationRepository.findEmptyDraftId(patient_id, doctor_id);
+
+  const id = emptyDraftId ?? (await consultationRepository.create({ patient_id, transcript }, doctor_id));
 
   return { id };
 }
