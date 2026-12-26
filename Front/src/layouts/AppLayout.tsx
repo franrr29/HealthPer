@@ -196,6 +196,9 @@ export default function AppLayout() {
         </AnimatePresence>
 
         <main className="flex-1 overflow-y-auto">
+          <p role="note" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs text-amber-900">
+            Demo project: do not enter real patient data. Free AI providers may use what you send.
+          </p>
           <div className="mx-auto w-full max-w-5xl p-4 sm:p-6 md:p-8">
             <Outlet />
           </div>
