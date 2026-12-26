@@ -13,3 +13,15 @@ export async function tryDemoRequest() {
 
   return response.data;
 }
+
+export async function forgotPasswordRequest(email: string) {
+  const response = await api.post("auth/forgot-password", { email });
+
+  return response.data;
+}
+
+export async function resetPasswordRequest(token: string, password: string) {
+  const response = await api.post("auth/reset-password", { token, password });
+
+  return response.data;
+}
