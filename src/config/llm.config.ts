@@ -17,9 +17,9 @@ export const LLM_PRIMARY: LLMConfig = {
   timeout: 30000,
 };
 
-// different model family on purpose: groq rate limits are per model
+// separate model on purpose: groq rate limits are per model
 export const LLM_FALLBACK: LLMConfig = {
-  model: "llama-3.3-70b-versatile",
+  model: "openai/gpt-oss-20b",
   maxTokens: 4096,
   temperature: 0.3,
   timeout: 30000,
