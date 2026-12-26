@@ -118,7 +118,7 @@ FRONTEND_URL=
 ALLOW_REGISTER=
 ALLOW_DEMO=
 RESEND_API_KEY=
-EMAIL_FROM=
+EMAIL_FROM=HealthPer <onboarding@resend.dev>
 ```
 
 Run the backend:
