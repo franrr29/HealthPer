@@ -9,7 +9,10 @@ import { GroqLLMProvider } from "../modules/ai/providers/groqLLM.provider";
 import { GeminiLLMProvider } from "../modules/ai/providers/geminiLLM.provider";
 import { mergeMemory } from "../modules/ai/memory.service";
 import {
+  ASK_SYSTEM_PROMPT,
+  DATA_RULE,
   PATIENT_EMAIL_SYSTEM_PROMPT,
+  QUESTIONS_SYSTEM_PROMPT,
   SUMMARY_SYSTEM_PROMPT,
   buildAskPrompt,
   buildPatientEmailPrompt,
@@ -64,7 +67,7 @@ async function runFeature(testCase: EvalCase): Promise<unknown> {
     case "summary":
       return provider.generateJSON(
         formatSummaryPrompt(testCase.previousContext ?? "", testCase.transcript),
-        SUMMARY_SYSTEM_PROMPT,
+        `${SUMMARY_SYSTEM_PROMPT}\n${DATA_RULE}`,
         consultationSummarySchema
       );
     case "memory":
@@ -72,11 +75,12 @@ async function runFeature(testCase: EvalCase): Promise<unknown> {
     case "questions": {
       const prompt = buildSuggestedQuestionsPrompt(testCase.transcript, testCase.memory);
 
-      return (await provider.generateJSON(prompt, undefined, suggestedQuestionsAnswerSchema)).questions;
+      return (await provider.generateJSON(prompt, QUESTIONS_SYSTEM_PROMPT, suggestedQuestionsAnswerSchema)).questions;
     }
     case "chat":
       return provider.generateText(
-        buildAskPrompt(testCase.question, testCase.records.map((text, chunk_index) => ({ chunk_index, text })))
+        buildAskPrompt(testCase.question, testCase.records.map((text, chunk_index) => ({ chunk_index, text }))),
+        ASK_SYSTEM_PROMPT
       );
     case "email":
       return provider.generateText(

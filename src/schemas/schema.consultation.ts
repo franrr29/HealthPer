@@ -1,11 +1,12 @@
 //Schema para verificar datos que guardo en transcript de base de datos
 
 import { z } from "zod";
+import { INPUT_LIMITS } from "../config/ai.config";
 
 
 export const schemaConsult = z.object({
   patient_id: z.number().positive(),
-  transcript: z.string().trim().min(1).optional()
+  transcript: z.string().trim().min(1).max(INPUT_LIMITS.transcript).optional()
 });
 
 export const schemaConsultParams = z.object({
@@ -17,8 +18,8 @@ export const schemaConsultParams = z.object({
 
 //PATCH ZOD para consultas:
 export const schemaConsultPatch = z.object({
-  transcript: z.string().trim().min(1).optional(),
-  edited_summary: z.string().trim().min(1).optional(),
+  transcript: z.string().trim().min(1).max(INPUT_LIMITS.transcript).optional(),
+  edited_summary: z.string().trim().min(1).max(INPUT_LIMITS.summary).optional(),
 
   // "signed" is set only by the sign flow, never by a direct patch
   status: z.enum(["draft", "reviewed"]).optional()

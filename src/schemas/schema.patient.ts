@@ -1,4 +1,5 @@
 ﻿import { z } from "zod";
+import { INPUT_LIMITS } from "../config/ai.config";
 
 export const schemaPatient = z.object({
   name: z.string().min(1, "Nombre del paciente obligatorio"),
@@ -14,7 +15,7 @@ export const schemaPatientParams = z.object({
 });
 
 export const schemaPatientAsk = z.object({
-  question: z.string().trim().min(1, "Question is required")
+  question: z.string().trim().min(1, "Question is required").max(INPUT_LIMITS.question, "Question is too long")
 });
 
 export type Patient = z.infer<typeof schemaPatient>;

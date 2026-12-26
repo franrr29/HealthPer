@@ -1,6 +1,8 @@
 //Genera el prompt que se exporta con las indicaciones al llm y la estructura a guardar en base de datos
 //para la fusion incremental de patient_memory
 
+import { asData } from "./prompt.service";
+
 export const MEMORY_SYSTEM_PROMPT = `
 You are a clinical AI assistant specialized in maintaining a patient's persistent medical memory.
 
@@ -93,5 +95,5 @@ export function buildMemoryPrompt(currentMemory: object | null, newSummary: obje
         ? JSON.stringify(currentMemory)
         : "No previous memory exists. This is the patient's first signed consultation.";
 
-    return `Current memory:\n${memoryText}\n\nNew consultation summary:\n${JSON.stringify(newSummary)}\n\nReturn the updated memory following the rules above.`
+    return `Current memory:\n${asData("current_memory", memoryText)}\n\nNew consultation summary:\n${asData("new_summary", JSON.stringify(newSummary))}\n\nReturn the updated memory following the rules above.`
 }

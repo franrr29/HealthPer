@@ -1,6 +1,6 @@
 import { NotFoundError } from "../../errors";
 import { retrieveRelevantChunks } from "../ai/rag.service";
-import { buildAskPrompt } from "../ai/prompt.service";
+import { ASK_SYSTEM_PROMPT, buildAskPrompt } from "../ai/prompt.service";
 import { generateTextAnswer } from "../ai/llm.service";
 import { trackAi } from "../ai/aiContext";
 import * as patientRepository from "./patient.repository";
@@ -84,7 +84,7 @@ export async function askPatientMemoryService(
       return "There isn't enough information in this patient's history yet to answer that question.";
     }
 
-    return generateTextAnswer(buildAskPrompt(question, retrievedChunks));
+    return generateTextAnswer(buildAskPrompt(question, retrievedChunks), ASK_SYSTEM_PROMPT);
   });
 }
 

@@ -1,5 +1,5 @@
 import { ValidationError } from "../../errors";
-import { SUMMARY_SYSTEM_PROMPT, buildSummaryPrompt } from "./prompt.service";
+import { DATA_RULE, SUMMARY_SYSTEM_PROMPT, buildSummaryPrompt } from "./prompt.service";
 import { consultationSummarySchema, ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import { getLLMProvider } from "./llm.factory";
 
@@ -14,7 +14,7 @@ export async function generateConsultationSummary(
 
     const prompt = await buildSummaryPrompt(patient_id, transcript);
 
-    return getLLMProvider().generateJSON(prompt, SUMMARY_SYSTEM_PROMPT, consultationSummarySchema);
+    return getLLMProvider().generateJSON(prompt, `${SUMMARY_SYSTEM_PROMPT}\n${DATA_RULE}`, consultationSummarySchema);
 }
 
 export async function generateTextAnswer(prompt: string, systemPrompt?: string): Promise<string> {

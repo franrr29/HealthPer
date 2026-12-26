@@ -7,6 +7,7 @@ import { ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import { parseJsonArray } from "../../utils/json";
 import { getLLMProvider } from "./llm.factory";
 import type { PoolConnection } from "mysql2/promise";
+import { DATA_RULE } from "./prompt.service";
 import type { LLMProvider } from "../../types/llm.types";
 import type { PatientMemoryRow, UpsertPatientMemoryDTO } from "../../types/patientMemory.types";
 
@@ -79,7 +80,7 @@ export async function mergeMemory(
 
     const userPrompt = buildMemoryPrompt(currentMemory, new_summary);
 
-    const updated = await provider.generateJSON(userPrompt, MEMORY_SYSTEM_PROMPT, patientMemorySchema);
+    const updated = await provider.generateJSON(userPrompt, `${MEMORY_SYSTEM_PROMPT}\n${DATA_RULE}`, patientMemorySchema);
 
     return { ...updated, allergies: mergeAllergies(currentMemory?.allergies ?? [], updated.allergies) };
 }
