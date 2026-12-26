@@ -1,28 +1,18 @@
-//middle para limitar la cantidad de reqts por ip:
 import rateLimit from "express-rate-limit";
+import { RATE_LIMITS } from "../config/rateLimit.config";
+import { RedisRateStore } from "./redisRateStore";
 
+function createLimiter(name: keyof typeof RATE_LIMITS) {
+  return rateLimit({
+    ...RATE_LIMITS[name],
+    store: new RedisRateStore(name),
+    message: { success: false, message: "Too many requests, try again later" },
+  });
+}
 
-// 100 requests por ventana para soportar la demo sin bloquear al usuario
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, 
-  max: 100, 
-  message: "Too many requests from this IP, please try again later.",
-});
-
-const RATE_LIMIT_ERROR_RESPONSE = { success: false, message: "Too many requests, try again later" };
-
-// endpoints que consumen Groq/Gemini (pago): comparten un mismo budget de 20/min por IP
-export const aiLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 20,
-  message: RATE_LIMIT_ERROR_RESPONSE,
-});
-
-// endpoints que consumen Resend (pago): comparten un mismo budget de 5/min por IP
-export const emailLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 5,
-  message: RATE_LIMIT_ERROR_RESPONSE,
-});
+// each limiter shares one budget per ip across every route that uses it
+const limiter = createLimiter("general");
+export const aiLimiter = createLimiter("ai");
+export const emailLimiter = createLimiter("email");
 
 export default limiter;
