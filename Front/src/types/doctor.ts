@@ -51,3 +51,18 @@ export interface RecentActivity {
   status: string;
   timestamp: string;
 }
+
+export interface AiUsage {
+  days: number;
+  operations: {
+    operation: string;
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    estimatedCostUsd: number;
+    avgLatencyMs: number;
+    fallbackCalls: number;
+    failedCalls: number;
+    suspiciousCalls: number;
+  }[];
+}

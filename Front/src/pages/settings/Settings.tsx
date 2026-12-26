@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import AiUsagePanel from "./AiUsagePanel";
 import { getDoctorData, getDoctorInsights, getDoctorStats } from "@/services/doctor.service";
 
 interface ProfileField {
@@ -82,6 +83,8 @@ export default function Settings() {
           ))}
         </section>
       )}
+
+      <AiUsagePanel />
     </div>
   );
 }

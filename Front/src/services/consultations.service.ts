@@ -1,5 +1,5 @@
 import api from './api.ts';
-import type { ConsultationFilter, ConsultationListItem } from '../types/consultation';
+import type { ConsultationFilter, ConsultationListItem, SignPreview } from '../types/consultation';
 import type { Page } from '../types/pagination';
 
 
@@ -33,9 +33,17 @@ export async function editSummary(consultation_id: number, edited_summary: strin
 
 
 //firma la consulta y la guarda en la base de datos
-export async function signConsultation(consultation_id: number){
+export async function previewSignature(consultation_id: number): Promise<SignPreview> {
 
-    const response = await api.post (`/consultations/${consultation_id}/sign`);
+    const response = await api.post(`/consultations/${consultation_id}/sign/preview`);
+
+    return response.data.data;
+};
+
+
+export async function signConsultation(consultation_id: number, { memory, version }: SignPreview){
+
+    const response = await api.post (`/consultations/${consultation_id}/sign`, { memory, version });
 
     return response.data.data;
 };

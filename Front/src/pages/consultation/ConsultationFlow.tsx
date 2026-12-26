@@ -1,7 +1,9 @@
 import { useParams, Link } from "react-router-dom";
-import { summarizeConsultation, signConsultation } from "@/services/consultations.service";
+import { summarizeConsultation, signConsultation, previewSignature } from "@/services/consultations.service";
 import { patientMemory } from "@/services/patients.service";
 import { useState } from "react";
+import axios from "axios";
+import type { SignPreview } from "@/types/consultation";
 import { useQuery } from "@tanstack/react-query";
 import PatientChatWidget from "@/components/common/ChatPatientMessage";
 import { Pause, Sparkles } from "lucide-react";
@@ -30,6 +32,7 @@ export default function ConsultationFlow() {
   const [signing, setSigning] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
   const [signSuccess, setSignSuccess] = useState(false);
+  const [preview, setPreview] = useState<SignPreview | null>(null);
 
   const { data: memory } = useQuery({
     queryKey: ["memory", patientIdNumber],
@@ -53,17 +56,36 @@ export default function ConsultationFlow() {
     }
   }
 
-  // firmar la consulta
-  async function handleSignConsultation() {
+  // primero se muestran los cambios en la memoria del paciente, despues se firma
+  async function handleReviewChanges() {
     setSigning(true);
     setSignError(null);
 
     try {
-      await signConsultation(consultationIdNumber);
+      setPreview(await previewSignature(consultationIdNumber));
+    } catch (err) {
+      console.error("Error preparing signature:", err);
+      setSignError("Could not prepare the changes to review");
+    } finally {
+      setSigning(false);
+    }
+  }
+
+  async function handleSignConsultation() {
+    if (!preview) return;
+
+    setSigning(true);
+    setSignError(null);
+
+    try {
+      await signConsultation(consultationIdNumber, preview);
       setSignSuccess(true);
     } catch (err) {
       console.error("Error signing consultation:", err);
-      setSignError("Error signing consultation");
+      const isStale = axios.isAxiosError(err) && err.response?.status === 409;
+
+      if (isStale) setPreview(null);
+      setSignError(isStale ? err.response?.data?.message : "Error signing consultation");
       setSigning(false);
     }
   }
@@ -125,7 +147,10 @@ export default function ConsultationFlow() {
           signing={signing}
           signSuccess={signSuccess}
           signError={signError}
+          preview={preview}
+          onReview={handleReviewChanges}
           onSign={handleSignConsultation}
+          onCancel={() => setPreview(null)}
         />
       )}
 

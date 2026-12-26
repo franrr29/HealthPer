@@ -30,3 +30,15 @@ export type ConsultationListItem = {
 
 export type ConsultationFilter = "all" | "pending" | "draft" | "reviewed" | "signed"
 
+
+export interface MemoryChange {
+  field: "chronic_diseases" | "allergies" | "medications";
+  added: string[];
+  removed: string[];
+}
+
+export interface SignPreview {
+  memory: Record<string, unknown>;
+  version: string;
+  changes: MemoryChange[];
+}

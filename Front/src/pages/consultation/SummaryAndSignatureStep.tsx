@@ -1,5 +1,7 @@
 import EditSummary from "./EditSummary";
 import SendEmailPatient from "../patients/SendEmailPatient";
+import MemoryChangesReview from "./MemoryChangesReview";
+import type { SignPreview } from "@/types/consultation";
 
 interface SummaryAndSignatureStepProps {
   consultationId: number;
@@ -8,7 +10,10 @@ interface SummaryAndSignatureStepProps {
   signing: boolean;
   signSuccess: boolean;
   signError: string | null;
+  preview: SignPreview | null;
+  onReview: () => void;
   onSign: () => void;
+  onCancel: () => void;
 }
 
 export default function SummaryAndSignatureStep({
@@ -18,7 +23,10 @@ export default function SummaryAndSignatureStep({
   signing,
   signSuccess,
   signError,
+  preview,
+  onReview,
   onSign,
+  onCancel,
 }: SummaryAndSignatureStepProps) {
 
   return (
@@ -38,11 +46,13 @@ export default function SummaryAndSignatureStep({
         ) : signing ? (
           <div className="flex items-center justify-center gap-2.5 text-xs text-muted-foreground bg-muted/60 p-3 rounded-lg border border-border/60">
             <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-600 border-t-transparent animate-spin" />
-            Signing and saving consultation...
+            {preview ? "Signing and saving consultation..." : "Preparing the changes to review..."}
           </div>
+        ) : preview ? (
+          <MemoryChangesReview changes={preview.changes} onConfirm={onSign} onCancel={onCancel} />
         ) : (
           <button
-            onClick={onSign}
+            onClick={onReview}
             className="neu-card w-full sm:w-auto bg-navy-elevated hover:brightness-110 text-white rounded-xl px-5 py-2.5 text-xs font-bold uppercase tracking-wider border border-navy-elevated/60 transition-all duration-200"
           >
             Sign consultation
