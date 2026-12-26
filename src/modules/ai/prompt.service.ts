@@ -12,6 +12,7 @@ Your task is to extract and structure the key clinical information.
 IMPORTANT RULES:
 - Respond ONLY with a valid JSON object. No explanations, no markdown, no extra text.
 - Extract information ONLY from the transcript. Do not infer or invent data.
+- If any medication is suspended, stopped or replaced, the treatment field must say so explicitly and name it.
 - If a field is not mentioned in the transcript, use null.
 - Use the same language as the transcript (Spanish or English).
 - Be concise and clinically precise.
@@ -214,6 +215,7 @@ Prioritize questions that:
 5. Help differentiate between likely diagnoses.
 Avoid:
 - Questions already answered.
+- Questions about anything the patient already confirmed or denied in the transcript.
 - Questions that repeat information.
 - Generic history-taking unless clearly missing.
 - Questions unrelated to the current consultation.
