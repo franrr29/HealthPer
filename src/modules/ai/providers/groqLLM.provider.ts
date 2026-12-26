@@ -5,11 +5,39 @@ import { withRetry } from "../retry";
 import { measureAiCall } from "../aiLog.service";
 import { groqClient } from "./groqClient";
 import { parseJsonAnswer } from "./parseJsonAnswer";
-import type { LLMConfig, LLMProvider, RetryConfig } from "../../../types/llm.types";
+import type {
+  ChatMessage,
+  LLMConfig,
+  LLMProvider,
+  RetryConfig,
+  ToolChatProvider,
+  ToolDefinition,
+  ToolTurn,
+} from "../../../types/llm.types";
 
 const PROVIDER_NAME = "groq";
 
-export class GroqLLMProvider implements LLMProvider {
+function toOpenAIMessage(message: ChatMessage): OpenAI.Chat.ChatCompletionMessageParam {
+  if (message.role === "tool") {
+    return { role: "tool", tool_call_id: message.toolCallId, content: message.content };
+  }
+
+  if (message.role === "assistant") {
+    return {
+      role: "assistant",
+      content: message.content,
+      tool_calls: message.toolCalls?.map((call) => ({
+        id: call.id,
+        type: "function" as const,
+        function: { name: call.name, arguments: call.arguments },
+      })),
+    };
+  }
+
+  return message;
+}
+
+export class GroqLLMProvider implements LLMProvider, ToolChatProvider {
   readonly model: string;
   private readonly config: LLMConfig;
   private readonly retry: RetryConfig;
@@ -32,6 +60,40 @@ export class GroqLLMProvider implements LLMProvider {
     const raw = await this.complete(prompt, systemPrompt, true);
 
     return parseJsonAnswer(raw, PROVIDER_NAME, schema);
+  }
+
+  async chatWithTools(messages: ChatMessage[], tools: ToolDefinition[], allowTools: boolean): Promise<ToolTurn> {
+    const request = () =>
+      this.client.chat.completions.create(
+        {
+          model: this.config.model,
+          messages: messages.map(toOpenAIMessage),
+          max_completion_tokens: this.config.maxTokens,
+          temperature: this.config.temperature,
+          tools: tools.map((tool) => ({ type: "function" as const, function: tool })),
+          tool_choice: allowTools ? "auto" : "none",
+        },
+        { timeout: this.config.timeout }
+      );
+
+    const response = await measureAiCall({
+      provider: PROVIDER_NAME,
+      model: this.config.model,
+      input: messages[messages.length - 1]?.content ?? undefined,
+      run: () => withRetry(request, this.retry, PROVIDER_NAME),
+      usageOf: ({ usage }) => ({ inputTokens: usage?.prompt_tokens, outputTokens: usage?.completion_tokens }),
+    });
+
+    const message = response.choices[0]?.message;
+    const toolCalls = (message?.tool_calls ?? []).flatMap((call) =>
+      call.type === "function" ? [{ id: call.id, name: call.function.name, arguments: call.function.arguments }] : []
+    );
+
+    if (!message?.content && toolCalls.length === 0) {
+      throw new ExternalServiceError("LLM returned empty response", PROVIDER_NAME);
+    }
+
+    return { content: message.content, toolCalls, totalTokens: response.usage?.total_tokens ?? 0 };
   }
 
   private async complete(prompt: string, systemPrompt: string | undefined, isJson: boolean): Promise<string> {

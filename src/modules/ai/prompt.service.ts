@@ -99,6 +99,12 @@ INSTRUCTIONS:
 ${DATA_RULE}
 `.trim();
 
+export const ASK_WITH_TOOLS_SYSTEM_PROMPT = `${ASK_SYSTEM_PROMPT}
+
+The patient records are not in the message: get them with the tools before answering.
+Ask only for what the question needs. Allergies, current medications and chronic conditions are in the patient memory.
+If the tools return nothing relevant, say there is not enough information.`;
+
 export function buildAskPrompt(question: string, chunks: { chunk_index: number; text: string }[]): string {
   const records = chunks.map((chunk) => `- ${chunk.text}`).join("\n");
 

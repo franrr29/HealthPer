@@ -1,6 +1,10 @@
-import { NotFoundError } from "../../errors";
+import { ExternalServiceError, NotFoundError } from "../../errors";
+import { logger } from "../../config/logger";
+import { getToolChatProvider } from "../ai/llm.factory";
+import { runToolLoop } from "../ai/tools/toolLoop";
+import { TOOL_DEFINITIONS, runTool } from "../ai/tools/patientTools";
 import { retrieveRelevantChunks } from "../ai/rag.service";
-import { ASK_SYSTEM_PROMPT, buildAskPrompt } from "../ai/prompt.service";
+import { ASK_SYSTEM_PROMPT, ASK_WITH_TOOLS_SYSTEM_PROMPT, asData, buildAskPrompt } from "../ai/prompt.service";
 import { generateTextAnswer } from "../ai/llm.service";
 import { trackAi } from "../ai/aiContext";
 import * as patientRepository from "./patient.repository";
@@ -78,14 +82,36 @@ export async function askPatientMemoryService(
   await getPatientByID(doctor_id, patient_id);
 
   return trackAi("chat", doctor_id, async () => {
-    const retrievedChunks = await retrieveRelevantChunks(patient_id, question, 5);
+    try {
+      return await runToolLoop({
+        provider: getToolChatProvider(),
+        messages: [
+          { role: "system", content: ASK_WITH_TOOLS_SYSTEM_PROMPT },
+          { role: "user", content: asData("physician_question", question) },
+        ],
+        tools: TOOL_DEFINITIONS,
+        execute: (name, args) => runTool({ doctorId: doctor_id, patientId: patient_id }, name, args),
+      });
+    } catch (error) {
+      if (!(error instanceof ExternalServiceError)) {
+        throw error;
+      }
 
-    if (retrievedChunks.length === 0) {
-      return "There isn't enough information in this patient's history yet to answer that question.";
+      logger.warn({ provider: error.provider }, "tool chat failed, answering with plain retrieval");
+
+      return answerFromRetrieval(patient_id, question);
     }
-
-    return generateTextAnswer(buildAskPrompt(question, retrievedChunks), ASK_SYSTEM_PROMPT);
   });
+}
+
+async function answerFromRetrieval(patient_id: number, question: string): Promise<string> {
+  const retrievedChunks = await retrieveRelevantChunks(patient_id, question, 5);
+
+  if (retrievedChunks.length === 0) {
+    return "There isn't enough information in this patient's history yet to answer that question.";
+  }
+
+  return generateTextAnswer(buildAskPrompt(question, retrievedChunks), ASK_SYSTEM_PROMPT);
 }
 
 export async function getPatientsNeedingFollowUp(doctor_id: number): Promise<PatientFollowUp[]> {

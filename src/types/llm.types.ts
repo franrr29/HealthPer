@@ -46,3 +46,32 @@ export interface ProviderConfig {
   lastResort?: LLMConfig;
   retry: RetryConfig;
 }
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  // json schema, as the model receives it
+  parameters: Record<string, unknown>;
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: string;
+}
+
+export type ChatMessage =
+  | { role: "system" | "user"; content: string }
+  | { role: "assistant"; content: string | null; toolCalls?: ToolCall[] }
+  | { role: "tool"; toolCallId: string; content: string };
+
+export interface ToolTurn {
+  content: string | null;
+  toolCalls: ToolCall[];
+  totalTokens: number;
+}
+
+export interface ToolChatProvider {
+  readonly model?: string;
+  chatWithTools(messages: ChatMessage[], tools: ToolDefinition[], allowTools: boolean): Promise<ToolTurn>;
+}

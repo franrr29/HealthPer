@@ -18,3 +18,13 @@ export const INPUT_LIMITS = { question: 1000, transcript: 60000, summary: 20000 
 
 // ai requests allowed per day. the demo account is shared by every visitor, hence the global cap too
 export const AI_DAILY_QUOTA = { perDoctor: 100, global: 400 };
+
+// bounds for the chat tool loop: without them a confused model could keep asking forever
+export const TOOL_LIMITS = {
+  maxRounds: 3,
+  maxCalls: 5,
+  maxResultChars: 4000,
+  maxDurationMs: 30000,
+  maxTokens: 12000,
+  maxListedConsultations: 20,
+};
