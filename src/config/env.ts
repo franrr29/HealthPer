@@ -17,6 +17,8 @@ export const serverSchema = z.object({
   DB_PASSWORD: z.string().min(5),
   DB_NAME: z.string(),
   DB_CA_CERT: z.string().optional(),
+  // free mysql plans allow few simultaneous connections
+  DB_CONNECTION_LIMIT: z.coerce.number().int().positive().default(10),
   GOOGLE_CLIENT_ID: z.string(),
   GOOGLE_CLIENT_SECRET: z.string(),
   GROQ_API_KEY: z.string().min(10),

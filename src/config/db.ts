@@ -8,6 +8,7 @@ export const conexionDB = mysql2.createPool({
     user: env.DB_USER,
     password: env.DB_PASSWORD,
     database: env.DB_NAME,
+    connectionLimit: env.DB_CONNECTION_LIMIT,
     ssl: env.NODE_ENV === 'production' ? { rejectUnauthorized: true, ca: env.DB_CA_CERT } : undefined
 })
 
