@@ -3,6 +3,9 @@ import { retrieveRelevantChunks } from "../ai/rag.service";
 import { buildAskPrompt } from "../ai/prompt.service";
 import { generateTextAnswer } from "../ai/llm.service";
 import * as patientRepository from "./patient.repository";
+import { toPage, Page } from "../../utils/pagination";
+import { FOLLOW_UP_AFTER_DAYS, FOLLOW_UP_LIMIT } from "../../config/pagination.config";
+import type { PatientListQuery } from "../../schemas/schema.pagination";
 import type {
   CreatePatientDTO,
   ParsedPatientMemory,
@@ -11,8 +14,10 @@ import type {
   UpdatePatientDTO,
 } from "../../types/patient.types";
 
-export async function getPatients(doctor_id: number): Promise<Patient[]> {
-  return patientRepository.getAll(doctor_id);
+export async function getPatients(doctor_id: number, query: PatientListQuery): Promise<Page<Patient>> {
+  const rows = await patientRepository.getAll(doctor_id, query);
+
+  return toPage(rows, query.limit);
 }
 
 export async function getPatientByID(doctor_id: number, patientID: number): Promise<Patient> {
@@ -83,5 +88,5 @@ export async function askPatientMemoryService(
 }
 
 export async function getPatientsNeedingFollowUp(doctor_id: number): Promise<PatientFollowUp[]> {
-  return patientRepository.getFollowUps(doctor_id);
+  return patientRepository.getFollowUps(doctor_id, FOLLOW_UP_AFTER_DAYS, FOLLOW_UP_LIMIT);
 }

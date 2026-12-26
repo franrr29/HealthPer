@@ -1,7 +1,7 @@
 // Endpoint para traer datos del doctor logeado y mostrar en dashboard:
 
 import {Request,Response, NextFunction } from "express";
-import { getDoctorByIdService, getDoctorStatsByIdService, getRecentActivityService, getTopConditionsService } from "./doctor.service";
+import { getDoctorByIdService, getDoctorInsightsService, getDoctorStatsByIdService, getRecentActivityService, getTopConditionsService } from "./doctor.service";
 
 
 export async function getDoctorData(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -48,6 +48,21 @@ export async function getDoctorStatsById (req: Request, res: Response, next: Nex
             data: doctorStats
         });
 
+
+    } catch (error) {
+
+        next(error);
+    }
+}
+
+
+export async function getDoctorInsights(req: Request, res: Response, next: NextFunction): Promise<void> {
+
+    try {
+
+        const insights = await getDoctorInsightsService(req.user?.id);
+
+        res.status(200).json({ success: true, data: insights });
 
     } catch (error) {
 

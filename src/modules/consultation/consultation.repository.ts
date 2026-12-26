@@ -4,17 +4,18 @@ import type {
   Consultation,
   ConsultationForEmail,
   ConsultationForSigning,
+  ConsultationListItem,
   ConsultationStatus,
   CreateConsultationDTO,
-  PendingConsultation,
   SignedConsultationResult,
   UpdateConsultationDTO,
 } from "../../types/consultation.types";
+import type { ConsultationListQuery } from "../../schemas/schema.pagination";
 
 type ConsultationRow = Consultation & RowDataPacket;
 type ConsultationForSigningRow = ConsultationForSigning & RowDataPacket;
 type ConsultationForEmailRow = ConsultationForEmail & RowDataPacket;
-type PendingConsultationRow = PendingConsultation & RowDataPacket;
+type ConsultationListRow = ConsultationListItem & RowDataPacket;
 type SignedConsultationRow = SignedConsultationResult & RowDataPacket;
 type ConsultationStatusRow = { status: ConsultationStatus } & RowDataPacket;
 
@@ -63,17 +64,50 @@ export async function getStatusById(
   return rows[0]?.status ?? null;
 }
 
-// ownership is enforced through the patients join
-export async function getHistoryByPatientId(
-  patientId: number,
-  doctorId: number
-): Promise<Consultation[]> {
-  const [rows] = await conexionDB.query<ConsultationRow[]>(
-    `SELECT c.*
+// transcripts and full summaries stay out of list rows on purpose
+export async function list(
+  doctorId: number,
+  { cursor, limit, status }: ConsultationListQuery,
+  patientId?: number
+): Promise<ConsultationListItem[]> {
+  const isOldestFirst = status === "pending";
+  const conditions = ["c.doctor_id = ?"];
+  const values: (number | string)[] = [doctorId];
+
+  if (patientId !== undefined) {
+    conditions.push("c.patient_id = ?");
+    values.push(patientId);
+  }
+
+  if (status === "pending") {
+    conditions.push("c.status != 'signed'");
+  } else if (status) {
+    conditions.push("c.status = ?");
+    values.push(status);
+  }
+
+  if (cursor !== undefined) {
+    conditions.push(
+      `(c.created_at, c.id) ${isOldestFirst ? ">" : "<"} (SELECT created_at, id FROM consultations WHERE id = ? AND doctor_id = ?)`
+    );
+    values.push(cursor, doctorId);
+  }
+
+  const direction = isOldestFirst ? "ASC" : "DESC";
+
+  const [rows] = await conexionDB.query<ConsultationListRow[]>(
+    `SELECT c.id, c.patient_id, p.name AS patient_name, c.status, c.created_at,
+            TIMESTAMPDIFF(HOUR, c.created_at, NOW()) AS hours_pending,
+            NULLIF(COALESCE(
+              JSON_UNQUOTE(JSON_EXTRACT(COALESCE(c.edited_summary, c.ai_summary), '$.diagnosis')),
+              JSON_UNQUOTE(JSON_EXTRACT(COALESCE(c.edited_summary, c.ai_summary), '$.chief_complaint'))
+            ), 'null') AS headline
      FROM consultations c
      JOIN patients p ON c.patient_id = p.id
-     WHERE p.id = ? AND p.doctor_id = ?`,
-    [patientId, doctorId]
+     WHERE ${conditions.join(" AND ")}
+     ORDER BY c.created_at ${direction}, c.id ${direction}
+     LIMIT ?`,
+    [...values, limit + 1]
   );
 
   return rows;
@@ -202,22 +236,6 @@ export async function signWithTransaction(
 
     return getSignedAt(consultationId, doctorId, connection);
   });
-}
-
-export async function getPendingByDoctorId(
-  doctorId: number
-): Promise<PendingConsultation[]> {
-  const [rows] = await conexionDB.query<PendingConsultationRow[]>(
-    `SELECT c.id AS consultation_id, c.patient_id, p.name AS patient_name, c.status, c.created_at,
-            TIMESTAMPDIFF(HOUR, c.created_at, NOW()) AS hours_pending
-     FROM consultations c
-     JOIN patients p ON c.patient_id = p.id
-     WHERE c.doctor_id = ? AND c.status != 'signed'
-     ORDER BY c.created_at ASC`,
-    [doctorId]
-  );
-
-  return rows;
 }
 
 export async function getForEmail(

@@ -2,6 +2,7 @@
 import { NextFunction, RequestHandler, Request, Response } from "express";
 import * as patientService from "./patient.service";
 import { schemaPatient, schemaPatientParams, schemaPatientAsk } from "../../schemas/schema.patient";
+import { patientListQuerySchema } from "../../schemas/schema.pagination";
 
 
 //Get para todos los pacientes:
@@ -20,10 +21,12 @@ export const getPatients: RequestHandler = async (req, res, next): Promise<void>
 
 
      const { id: doctor_id } = req.user
-     const infoPatients= await patientService.getPatients(doctor_id);
+     const infoPatients= await patientService.getPatients(doctor_id, patientListQuerySchema.parse(req.query));
 
 
      res.status(200).json({
+
+        success: true,
 
         message: "Patients information recieved",
 
@@ -313,17 +316,7 @@ export async function getPatientFollowUpController(req: Request, res: Response, 
         const { id: doctor_id } = req.user;
         const patientsNeedingFollowUp = await patientService.getPatientsNeedingFollowUp(doctor_id);
 
-        if (!patientsNeedingFollowUp || patientsNeedingFollowUp.length === 0) {
-
-         res.status(200).json({ message: "No patients needing follow-up", data: [] });
-         
-         return;
-}
-
-        res.status(200).json({
-            message: "Patients needing follow-up retrieved successfully",
-            data: patientsNeedingFollowUp
-        });
+        res.status(200).json({ success: true, data: patientsNeedingFollowUp });
     } catch (error) {
 
         next(error);

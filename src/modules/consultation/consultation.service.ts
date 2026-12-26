@@ -6,11 +6,13 @@ import { transcribeAudio } from "../ai/whisper.service";
 import { consultationSummarySchema, ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import * as patientRepository from "../patient/patient.repository";
 import * as consultationRepository from "./consultation.repository";
+import { toPage, Page } from "../../utils/pagination";
+import type { ConsultationListQuery } from "../../schemas/schema.pagination";
 import type {
   Consultation,
   ConsultationForEmail,
   ConsultationJson,
-  PendingConsultation,
+  ConsultationListItem,
   SignConsultationOutcome,
   UpdateConsultationDTO,
 } from "../../types/consultation.types";
@@ -63,17 +65,27 @@ export async function getConsultationByIdService(
   return consultationRepository.getByIdAndDoctorId(consultation_id, doctor_id);
 }
 
-export async function allConsultations(
-  patient_id: number,
-  doctor_id: number
-): Promise<Consultation[] | null> {
-  const consultations = await consultationRepository.getHistoryByPatientId(patient_id, doctor_id);
+export async function listConsultations(
+  doctor_id: number,
+  query: ConsultationListQuery
+): Promise<Page<ConsultationListItem>> {
+  const rows = await consultationRepository.list(doctor_id, query);
 
-  if (consultations.length === 0) {
-    return null;
+  return toPage(rows, query.limit);
+}
+
+export async function listPatientConsultations(
+  patient_id: number,
+  doctor_id: number,
+  query: ConsultationListQuery
+): Promise<Page<ConsultationListItem>> {
+  if (!(await patientRepository.getByIdAndDoctorId(patient_id, doctor_id))) {
+    throw new NotFoundError("Patient not found");
   }
 
-  return consultations;
+  const rows = await consultationRepository.list(doctor_id, query, patient_id);
+
+  return toPage(rows, query.limit);
 }
 
 export async function patchFields(
@@ -215,10 +227,6 @@ export async function signConsultationService(
     status: "signed",
     signed_at: signedConsultation.signed_at,
   };
-}
-
-export async function getPendingConsultationsService(doctor_id: number): Promise<PendingConsultation[]> {
-  return consultationRepository.getPendingByDoctorId(doctor_id);
 }
 
 export async function getConsultationForEmail(

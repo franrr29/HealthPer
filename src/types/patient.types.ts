@@ -48,4 +48,5 @@ export interface PatientFollowUp {
   name: string;
   last_consultation: Date | null;
   days_since_last_visit: number | null;
+  follow_up: string | null;
 }

@@ -42,8 +42,8 @@ describe("Patients API", () => {
         const res = await doctor.agent.get("/patients");
 
         expect(res.status).toBe(200);
-        expect(Array.isArray(res.body.data)).toBe(true);
-        expect(res.body.data.every((patient: { doctor_id: number }) => patient.doctor_id === doctor.id)).toBe(true);
+        expect(Array.isArray(res.body.data.items)).toBe(true);
+        expect(res.body.data.items.every((patient: { doctor_id: number }) => patient.doctor_id === doctor.id)).toBe(true);
     });
 
     test("gets a patient by id", async () => {

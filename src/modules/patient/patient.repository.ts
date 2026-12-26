@@ -9,6 +9,7 @@ import type {
   PatientMemoryRecord,
   UpdatePatientDTO,
 } from "../../types/patient.types";
+import type { PatientListQuery } from "../../schemas/schema.pagination";
 
 type PatientRow = Patient & RowDataPacket;
 type PatientMemoryRow = PatientMemoryRecord & RowDataPacket;
@@ -24,10 +25,28 @@ const UPDATABLE_COLUMNS = [
 ] as const satisfies readonly (keyof UpdatePatientDTO)[];
 
 
-export async function getAll(doctorId: number): Promise<Patient[]> {
+export async function getAll(
+  doctorId: number,
+  { cursor, limit, search }: PatientListQuery
+): Promise<Patient[]> {
+  const conditions = ["doctor_id = ?"];
+  const values: (number | string)[] = [doctorId];
+
+  if (search) {
+    // wildcards typed by the user are matched literally
+    const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+    conditions.push("(name LIKE ? OR national_id LIKE ?)");
+    values.push(pattern, pattern);
+  }
+
+  if (cursor !== undefined) {
+    conditions.push("(name, id) > (SELECT name, id FROM patients WHERE id = ? AND doctor_id = ?)");
+    values.push(cursor, doctorId);
+  }
+
   const [rows] = await conexionDB.query<PatientRow[]>(
-    "SELECT * FROM patients WHERE doctor_id = ?",
-    [doctorId]
+    `SELECT * FROM patients WHERE ${conditions.join(" AND ")} ORDER BY name, id LIMIT ?`,
+    [...values, limit + 1]
   );
 
   return rows;
@@ -126,18 +145,26 @@ export async function getMemoryByPatientIdAndDoctorId(
   };
 }
 
-export async function getFollowUps(doctorId: number): Promise<PatientFollowUp[]> {
+export async function getFollowUps(
+  doctorId: number,
+  afterDays: number,
+  limit: number
+): Promise<PatientFollowUp[]> {
   const [rows] = await conexionDB.query<PatientFollowUpRow[]>(
-    `SELECT p.id, p.name, MAX(c.created_at) AS last_consultation,
-     DATEDIFF(CURDATE(), MAX(c.created_at)) AS days_since_last_visit
-     FROM patients p
-     LEFT JOIN consultations c ON c.patient_id = p.id
-     WHERE p.doctor_id = ?
-     GROUP BY p.id
-     HAVING last_consultation IS NULL
-         OR last_consultation < NOW() - INTERVAL 1 DAY
-     ORDER BY last_consultation ASC`,
-    [doctorId]
+    `SELECT patient_id AS id, name, created_at AS last_consultation,
+            DATEDIFF(CURDATE(), created_at) AS days_since_last_visit, follow_up
+     FROM (
+        SELECT c.patient_id, p.name, c.created_at,
+               NULLIF(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(c.edited_summary, c.ai_summary), '$.follow_up')), 'null') AS follow_up,
+               ROW_NUMBER() OVER (PARTITION BY c.patient_id ORDER BY c.created_at DESC, c.id DESC) AS rn
+        FROM consultations c
+        JOIN patients p ON c.patient_id = p.id
+        WHERE p.doctor_id = ?
+     ) latest
+     WHERE rn = 1 AND created_at < NOW() - INTERVAL ? DAY
+     ORDER BY created_at ASC
+     LIMIT ?`,
+    [doctorId, afterDays, limit]
   );
 
   return rows;

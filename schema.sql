@@ -82,6 +82,9 @@ CREATE TABLE consultations (
 
   INDEX idx_patient_created (patient_id, created_at DESC), 
 
+  -- existing databases: CREATE INDEX idx_doctor_created ON consultations (doctor_id, created_at);
+  INDEX idx_doctor_created (doctor_id, created_at), 
+
   FULLTEXT idx_transcript (transcript) 
 
 ); 

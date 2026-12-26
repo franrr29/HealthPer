@@ -44,13 +44,14 @@ export type ConsultationForEmail = ConsultationWithPatient & {
   patient_email: string | null;
 };
 
-export interface PendingConsultation {
-  consultation_id: number;
+export interface ConsultationListItem {
+  id: number;
   patient_id: number;
   patient_name: string;
-  created_at: Date;
   status: ConsultationStatus;
+  created_at: Date;
   hours_pending: number;
+  headline: string | null;
 }
 
 export interface SignedConsultationResult {

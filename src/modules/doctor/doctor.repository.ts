@@ -15,6 +15,9 @@ type PendingCountRow = { pendingDrafts: number } & RowDataPacket;
 type RecentConsultationRow = RecentConsultation & RowDataPacket;
 type RecentActivityRow = RecentActivity & RowDataPacket;
 type PatientConditionsRow = PatientConditionsRaw & RowDataPacket;
+type CountRow = { total: number } & RowDataPacket;
+type WeeklyCountRow = { weeks_ago: number; total: number } & RowDataPacket;
+type SigningMetricsRow = { avg_hours: string | null; edited_rate: string | null } & RowDataPacket;
 
 // password_hash is never selected so it can't leak through this layer
 export async function getById(doctorId: number): Promise<DoctorPublicProfile | null> {
@@ -77,7 +80,7 @@ export async function getRecentActivity(
   limit: number
 ): Promise<RecentActivity[]> {
   const [rows] = await conexionDB.query<RecentActivityRow[]>(
-    `SELECT c.id AS consultation_id, p.name AS patient_name, c.status,
+    `SELECT c.id AS consultation_id, c.patient_id, p.name AS patient_name, c.status,
             COALESCE(c.signed_at, c.created_at) AS timestamp
      FROM consultations c
      JOIN patients p ON c.patient_id = p.id
@@ -88,6 +91,54 @@ export async function getRecentActivity(
   );
 
   return rows;
+}
+
+export async function getPatientCount(doctorId: number): Promise<number> {
+  const [rows] = await conexionDB.query<CountRow[]>(
+    "SELECT COUNT(*) AS total FROM patients WHERE doctor_id = ?",
+    [doctorId]
+  );
+
+  return Number(rows[0].total);
+}
+
+// weeks start on monday; weeks_ago 0 is the current one
+export async function getWeeklyCounts(
+  doctorId: number,
+  weeks: number
+): Promise<{ weeksAgo: number; total: number }[]> {
+  const [rows] = await conexionDB.query<WeeklyCountRow[]>(
+    `SELECT DATEDIFF(
+              DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY),
+              DATE_SUB(DATE(created_at), INTERVAL WEEKDAY(created_at) DAY)
+            ) DIV 7 AS weeks_ago,
+            COUNT(*) AS total
+     FROM consultations
+     WHERE doctor_id = ? AND created_at >= CURDATE() - INTERVAL ? WEEK
+     GROUP BY weeks_ago`,
+    [doctorId, weeks]
+  );
+
+  return rows.map((row) => ({ weeksAgo: Number(row.weeks_ago), total: Number(row.total) }));
+}
+
+export async function getSigningMetrics(
+  doctorId: number
+): Promise<{ avgHoursToSign: number | null; editedSummaryRate: number | null }> {
+  const [rows] = await conexionDB.query<SigningMetricsRow[]>(
+    `SELECT AVG(TIMESTAMPDIFF(MINUTE, created_at, signed_at)) / 60 AS avg_hours,
+            AVG(edited_summary IS NOT NULL) AS edited_rate
+     FROM consultations
+     WHERE doctor_id = ? AND status = 'signed'`,
+    [doctorId]
+  );
+
+  const { avg_hours, edited_rate } = rows[0];
+
+  return {
+    avgHoursToSign: avg_hours === null ? null : Number(avg_hours),
+    editedSummaryRate: edited_rate === null ? null : Number(edited_rate),
+  };
 }
 
 export async function getPatientConditions(doctorId: number): Promise<PatientConditions[]> {

@@ -3,9 +3,9 @@
 import { authMiddle } from "../../middleware/auth.middleware";
 import { aiLimiter } from "../../middleware/raterLimiter";
 import { Router } from "express";
-import { createConsultation, getConsultation, getAllConsultations, patchConsultation,
+import { createConsultation, getConsultation, getConsultations, getPatientConsultations, patchConsultation,
          transcribeConsultation, summarizeConsultationController, editSummaryController,
-         signConsultationController, getPendingConsultationsController } from "./consultation.controller";
+         signConsultationController } from "./consultation.controller";
 import { uploadAudio } from "../../config/multer";
 
 
@@ -15,9 +15,9 @@ const router=Router ();
 //Rutas para las consultas:
 
 router.post ("/consultations",authMiddle, createConsultation);
-router.get('/consultations/pending', authMiddle, getPendingConsultationsController);
+router.get("/consultations", authMiddle, getConsultations);
 router.get("/consultations/:id", authMiddle, getConsultation);
-router.get ("/patients/:id/consultations", authMiddle, getAllConsultations);
+router.get("/patients/:id/consultations", authMiddle, getPatientConsultations);
 router.patch("/consultations/:id", authMiddle, patchConsultation);
 router.post ("/consultations/:id/transcribe", authMiddle, aiLimiter, uploadAudio.single ("audio"), transcribeConsultation);
 router.post ("/consultations/:id/summarize", authMiddle, aiLimiter, summarizeConsultationController);

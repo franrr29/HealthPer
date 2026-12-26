@@ -1,7 +1,9 @@
 import { NextFunction, Request, Response } from "express";
-import { createConsultation as createConsultationService, getConsultationByIdService, allConsultations, 
-  patchFields, summarizeConsultation, editConsultationSummary, signConsultationService, getPendingConsultationsService, transcribeConsultationAudio } from "./consultation.service";
+import { createConsultation as createConsultationService, getConsultationByIdService, 
+  patchFields, summarizeConsultation, editConsultationSummary, signConsultationService, transcribeConsultationAudio,
+  listConsultations, listPatientConsultations } from "./consultation.service";
 import { schemaConsult, schemaConsultParams, schemaConsultPatch } from "../../schemas/schema.consultation";
+import { consultationListQuerySchema } from "../../schemas/schema.pagination";
 
 
 
@@ -95,12 +97,9 @@ export async function getConsultation(req: Request, res: Response, next: NextFun
 }
 
 
-//GET todo el historial del paciente que pertenece al doctor
+export async function getConsultations(req: Request, res: Response, next: NextFunction) {
 
-export async function getAllConsultations(req: Request, res: Response, next: NextFunction) {
-  
   try {
-
 
     if (!req.user) {
 
@@ -109,36 +108,39 @@ export async function getAllConsultations(req: Request, res: Response, next: Nex
 
     }
 
+    const page = await listConsultations(req.user.id, consultationListQuerySchema.parse(req.query));
 
-    const { id: patient_id } = schemaConsultParams.parse(req.params);
-
-    const { id: doctor_id } = req.user;
-
-    const consultations = await allConsultations(patient_id,doctor_id);
-
-    if (!consultations || consultations.length === 0) {
-
-      return res.status(404).json({
-
-        success: false, message: "Consultations not found"
-
-      });
-    }
-
-    return res.status(200).json({
-
-      message: "Showing all consultations from the patient",
-
-      consultations
-
-    });
-
+    res.status(200).json({ success: true, data: page });
 
   } catch (error) {
 
     next(error);
   }
-};
+}
+
+
+export async function getPatientConsultations(req: Request, res: Response, next: NextFunction) {
+
+  try {
+
+    if (!req.user) {
+
+      res.status(401).json({ success: false, message: "Unauthorized" });
+      return;
+
+    }
+
+    const { id: patient_id } = schemaConsultParams.parse(req.params);
+    const query = consultationListQuerySchema.parse(req.query);
+    const page = await listPatientConsultations(patient_id, req.user.id, query);
+
+    res.status(200).json({ success: true, data: page });
+
+  } catch (error) {
+
+    next(error);
+  }
+}
 
 
 //PATCH para modificar X campos por parte del medico:
@@ -361,35 +363,4 @@ export async function signConsultationController(req: Request, res: Response, ne
   }
 
 }
-
-
-//funcion para traer consultas pendientes de firma del doctor logeado y mostrar en dashboard:
-export async function getPendingConsultationsController(req: Request, res: Response, next: NextFunction) {
-
-  try {
-
-    if (!req.user) {
-
-      res.status(401).json({ success: false, message: "Unauthorized" });
-
-      return;
-  }
-
-    const { id: doctor_id } = req.user;
-    const pendingConsultations = await getPendingConsultationsService(doctor_id);
-
-    res.status(200).json({
-
-      message: "Pending consultations retrieved successfully",
-      
-      data: pendingConsultations
-    });
-
-  } catch (error) {
-
-    next(error);
-  }
-}
-
-
 

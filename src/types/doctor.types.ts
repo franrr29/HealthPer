@@ -28,8 +28,17 @@ export interface DoctorStats {
   recentConsultations: RecentConsultation[];
 }
 
+export interface DoctorInsights {
+  totalPatients: number;
+  // oldest week first, the last entry is the current one
+  weeklyConsultations: number[];
+  avgHoursToSign: number | null;
+  editedSummaryRate: number | null;
+}
+
 export interface RecentActivity {
   consultation_id: number;
+  patient_id: number;
   patient_name: string;
   status: ConsultationStatus;
   timestamp: Date;

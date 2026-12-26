@@ -1,6 +1,8 @@
 import { NotFoundError, ValidationError } from "../../errors";
 import * as doctorRepository from "./doctor.repository";
+import { INSIGHT_WEEKS } from "../../config/pagination.config";
 import type {
+  DoctorInsights,
   DoctorPublicProfile,
   DoctorStats,
   RecentActivity,
@@ -54,6 +56,26 @@ export async function getDoctorStatsByIdService(doctorId: number | undefined): P
   );
 
   return { totalConsultations, pendingDrafts, recentConsultations };
+}
+
+export async function getDoctorInsightsService(doctorId: number | undefined): Promise<DoctorInsights> {
+  if (!doctorId) {
+    throw new ValidationError("Doctor ID is required");
+  }
+
+  const [totalPatients, weeklyCounts, signingMetrics] = await Promise.all([
+    doctorRepository.getPatientCount(doctorId),
+    doctorRepository.getWeeklyCounts(doctorId, INSIGHT_WEEKS),
+    doctorRepository.getSigningMetrics(doctorId),
+  ]);
+
+  const totalByWeek = new Map(weeklyCounts.map((week) => [week.weeksAgo, week.total]));
+  const weeklyConsultations = Array.from(
+    { length: INSIGHT_WEEKS },
+    (_, index) => totalByWeek.get(INSIGHT_WEEKS - 1 - index) ?? 0
+  );
+
+  return { totalPatients, weeklyConsultations, ...signingMetrics };
 }
 
 export async function getRecentActivityService(doctorId: number | undefined): Promise<RecentActivity[]> {
