@@ -2,6 +2,7 @@ import type { ZodType } from "zod";
 import { logger } from "../../../config/logger";
 import { ExternalServiceError } from "../../../errors";
 import type { LLMProvider } from "../../../types/llm.types";
+import { isPaused, recordFailure, recordSuccess } from "./providerHealth";
 
 export class FallbackLLMProvider implements LLMProvider {
   private readonly providers: readonly LLMProvider[];
@@ -21,9 +22,17 @@ export class FallbackLLMProvider implements LLMProvider {
   private async runWithFallback<T>(call: (provider: LLMProvider) => Promise<T>): Promise<T> {
     let lastError: ExternalServiceError | undefined;
 
-    for (const [index, provider] of this.providers.entries()) {
+    const healthy = this.providers.filter((provider) => !provider.model || !isPaused(provider.model));
+    // with everything paused it is better to try than to fail without calling anyone
+    const candidates = healthy.length > 0 ? healthy : this.providers;
+
+    for (const [index, provider] of candidates.entries()) {
       try {
-        return await call(provider);
+        const answer = await call(provider);
+
+        if (provider.model) recordSuccess(provider.model);
+
+        return answer;
       } catch (error) {
         // only upstream failures justify trying another provider
         if (!(error instanceof ExternalServiceError)) {
@@ -32,8 +41,10 @@ export class FallbackLLMProvider implements LLMProvider {
 
         lastError = error;
 
-        if (index < this.providers.length - 1) {
-          logger.warn({ provider: error.provider }, "llm provider failed, trying fallback");
+        if (provider.model) recordFailure(provider.model);
+
+        if (index < candidates.length - 1) {
+          logger.warn({ provider: error.provider, model: provider.model }, "llm provider failed, trying fallback");
         }
       }
     }

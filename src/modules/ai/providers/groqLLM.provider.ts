@@ -3,16 +3,19 @@ import type { ZodType } from "zod";
 import { ExternalServiceError } from "../../../errors";
 import { withRetry } from "../retry";
 import { groqClient } from "./groqClient";
+import { parseJsonAnswer } from "./parseJsonAnswer";
 import type { LLMConfig, LLMProvider, RetryConfig } from "../../../types/llm.types";
 
 const PROVIDER_NAME = "groq";
 
 export class GroqLLMProvider implements LLMProvider {
+  readonly model: string;
   private readonly config: LLMConfig;
   private readonly retry: RetryConfig;
   private readonly client: OpenAI;
 
   constructor(config: LLMConfig, retry: RetryConfig, client: OpenAI = groqClient) {
+    this.model = config.model;
     this.config = config;
     this.retry = retry;
     this.client = client;
@@ -27,25 +30,7 @@ export class GroqLLMProvider implements LLMProvider {
   async generateJSON<T>(prompt: string, systemPrompt?: string, schema?: ZodType<T>): Promise<T> {
     const raw = await this.complete(prompt, systemPrompt, true);
 
-    let parsed: unknown;
-
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      throw new ExternalServiceError("LLM returned invalid JSON", PROVIDER_NAME);
-    }
-
-    if (!schema) {
-      return parsed as T;
-    }
-
-    const result = schema.safeParse(parsed);
-
-    if (!result.success) {
-      throw new ExternalServiceError("LLM response did not match the expected structure", PROVIDER_NAME);
-    }
-
-    return result.data;
+    return parseJsonAnswer(raw, PROVIDER_NAME, schema);
   }
 
   private async complete(prompt: string, systemPrompt: string | undefined, isJson: boolean): Promise<string> {

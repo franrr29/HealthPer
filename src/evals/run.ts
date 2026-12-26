@@ -4,8 +4,9 @@ import { z } from "zod";
 import { Client } from "langsmith";
 import { evaluate } from "langsmith/evaluation";
 import { EVAL_DATASET_PREFIX, EVAL_PAUSE_MS, JUDGE } from "../config/evals.config";
-import { LLM_FALLBACK, LLM_PRIMARY, RETRY } from "../config/llm.config";
+import { LLM_FALLBACK, LLM_LAST_RESORT, LLM_PRIMARY, RETRY } from "../config/llm.config";
 import { GroqLLMProvider } from "../modules/ai/providers/groqLLM.provider";
+import { GeminiLLMProvider } from "../modules/ai/providers/geminiLLM.provider";
 import { mergeMemory } from "../modules/ai/memory.service";
 import {
   PATIENT_EMAIL_SYSTEM_PROMPT,
@@ -44,9 +45,9 @@ clarity: 5 means clear and concise.
 Return only JSON: {"faithfulness": number, "clarity": number, "reason": "one short sentence"}`;
 
 // one model at a time, without fallback, so each score belongs to a single model
-const useFallbackModel = process.argv.includes("--fallback");
-const config = useFallbackModel ? LLM_FALLBACK : LLM_PRIMARY;
-const provider = new GroqLLMProvider(config, RETRY);
+const isGemini = process.argv.includes("--gemini");
+const config = isGemini ? LLM_LAST_RESORT : process.argv.includes("--fallback") ? LLM_FALLBACK : LLM_PRIMARY;
+const provider = isGemini ? new GeminiLLMProvider(config, RETRY) : new GroqLLMProvider(config, RETRY);
 const judge = new GroqLLMProvider(JUDGE, RETRY);
 
 interface CaseResult {

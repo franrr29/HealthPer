@@ -1,6 +1,8 @@
 import type { ZodType } from "zod";
 
 export interface LLMProvider {
+  // lets the fallback chain track the health of each model
+  readonly model?: string;
   generateText(prompt: string, systemPrompt?: string): Promise<string>;
   generateJSON<T>(prompt: string, systemPrompt?: string, schema?: ZodType<T>): Promise<T>;
 }
@@ -41,5 +43,6 @@ export interface RetryConfig {
 export interface ProviderConfig {
   primary: LLMConfig;
   fallback?: LLMConfig;
+  lastResort?: LLMConfig;
   retry: RetryConfig;
 }

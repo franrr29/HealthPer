@@ -1,6 +1,8 @@
-import { EMBEDDING, LLM_PROVIDER, RETRY, WHISPER } from "../../config/llm.config";
+import { EMBEDDING, LLM_PROVIDER, RETRY, WHISPER, WHISPER_FALLBACK } from "../../config/llm.config";
 import { FallbackLLMProvider } from "./providers/fallbackLLM.provider";
 import { GeminiEmbeddingProvider } from "./providers/geminiEmbedding.provider";
+import { GeminiLLMProvider } from "./providers/geminiLLM.provider";
+import { FallbackTranscriptionProvider } from "./providers/fallbackTranscription.provider";
 import { GroqLLMProvider } from "./providers/groqLLM.provider";
 import { GroqWhisperProvider } from "./providers/groqWhisper.provider";
 import type { EmbeddingProvider, LLMProvider, TranscriptionProvider } from "../../types/llm.types";
@@ -11,19 +13,23 @@ let embeddingProvider: EmbeddingProvider | undefined;
 
 export function getLLMProvider(): LLMProvider {
   if (!llmProvider) {
-    const { primary, fallback, retry } = LLM_PROVIDER;
-    const primaryProvider = new GroqLLMProvider(primary, retry);
+    const { primary, fallback, lastResort, retry } = LLM_PROVIDER;
+    const chain: LLMProvider[] = [new GroqLLMProvider(primary, retry)];
 
-    llmProvider = fallback
-      ? new FallbackLLMProvider([primaryProvider, new GroqLLMProvider(fallback, retry)])
-      : primaryProvider;
+    if (fallback) chain.push(new GroqLLMProvider(fallback, retry));
+    if (lastResort) chain.push(new GeminiLLMProvider(lastResort, retry));
+
+    llmProvider = new FallbackLLMProvider(chain);
   }
 
   return llmProvider;
 }
 
 export function getTranscriptionProvider(): TranscriptionProvider {
-  transcriptionProvider ??= new GroqWhisperProvider(WHISPER, RETRY);
+  transcriptionProvider ??= new FallbackTranscriptionProvider([
+    new GroqWhisperProvider(WHISPER, RETRY),
+    new GroqWhisperProvider(WHISPER_FALLBACK, RETRY),
+  ]);
 
   return transcriptionProvider;
 }
