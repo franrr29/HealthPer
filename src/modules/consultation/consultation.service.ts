@@ -1,10 +1,11 @@
 import { generateConsultationSummary } from "../ai/llm.service";
 import { ConflictError, NotFoundError, ValidationError } from "../../errors";
-import { buildUpdatedPatientMemory, savePatientMemory } from "../ai/memory.service";
+import { approveMemoryUpdate, buildUpdatedPatientMemory, previewMemoryUpdate, savePatientMemory } from "../ai/memory.service";
 import { buildConsultationIndex, saveConsultationIndex } from "../ai/indexing.service";
 import { transcribeAudio } from "../ai/whisper.service";
 import { trackAi } from "../ai/aiContext";
 import { consultationSummarySchema, ConsultationSummary } from "../../schemas/schema.llmAnswer";
+import type { SignApproval } from "../../schemas/schema.patientMemory";
 import * as patientRepository from "../patient/patient.repository";
 import * as consultationRepository from "./consultation.repository";
 import { toPage, Page } from "../../utils/pagination";
@@ -184,10 +185,7 @@ export async function editConsultationSummary(
   return { consultation_id, edited_summary };
 }
 
-export async function signConsultationService(
-  consultation_id: number,
-  doctor_id: number
-): Promise<SignConsultationOutcome> {
+async function getSignableConsultation(consultation_id: number, doctor_id: number) {
   await ensureNotSigned(consultation_id, doctor_id, "Consultation is already signed");
 
   const consultation = await consultationRepository.getForSigning(consultation_id, doctor_id);
@@ -203,11 +201,28 @@ export async function signConsultationService(
     throw new ValidationError("AI summary is required to sign the consultation");
   }
 
+  return { ...consultation, summary: toConsultationSummary(summaryToUse) };
+}
+
+export async function previewSignature(consultation_id: number, doctor_id: number) {
+  const { patient_id, summary } = await getSignableConsultation(consultation_id, doctor_id);
+
+  return trackAi("memory", doctor_id, () => previewMemoryUpdate(patient_id, summary));
+}
+
+export async function signConsultationService(
+  consultation_id: number,
+  doctor_id: number,
+  approval?: SignApproval
+): Promise<SignConsultationOutcome> {
+  const consultation = await getSignableConsultation(consultation_id, doctor_id);
+  const { patient_id, summary } = consultation;
+
   // the slow external calls run first so no db connection or row lock is held while waiting on them;
   // if any of them fails nothing has been written and the consultation stays unsigned
-  const memoryUpdate = await trackAi("memory", doctor_id, () =>
-    buildUpdatedPatientMemory(consultation.patient_id, toConsultationSummary(summaryToUse))
-  );
+  const memoryUpdate = approval
+    ? await approveMemoryUpdate(patient_id, summary, approval)
+    : await trackAi("memory", doctor_id, () => buildUpdatedPatientMemory(patient_id, summary));
   const consultationIndex = await trackAi("indexing", doctor_id, () =>
     buildConsultationIndex(consultation.transcript ?? "")
   );

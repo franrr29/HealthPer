@@ -2,10 +2,11 @@ import { MEMORY_SYSTEM_PROMPT, buildMemoryPrompt } from "./memory.prompt";
 import * as memoryRepository from "./memory.repository";
 import * as patientRepository from "../patient/patient.repository";
 import { ConflictError } from "../../errors";
-import { patientMemorySchema, PatientMemory } from "../../schemas/schema.patientMemory";
+import { patientMemorySchema, PatientMemory, SignApproval } from "../../schemas/schema.patientMemory";
 import { ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import { parseJsonArray } from "../../utils/json";
 import { getLLMProvider } from "./llm.factory";
+import { createHash } from "crypto";
 import type { PoolConnection } from "mysql2/promise";
 import { DATA_RULE } from "./prompt.service";
 import type { LLMProvider } from "../../types/llm.types";
@@ -58,6 +59,54 @@ async function getCurrentMemory(patient_id: number, connection?: PoolConnection)
     const row = await memoryRepository.getByPatientId(patient_id, connection);
 
     return row ? toPatientMemory(row) : null;
+}
+
+// ties an approval to the memory and summary it was computed from
+function memoryVersion(memory: PatientMemory | null, summary: ConsultationSummary): string {
+    return createHash("sha256").update(JSON.stringify([memory, summary])).digest("hex");
+}
+
+export interface MemoryChange {
+    field: "chronic_diseases" | "allergies" | "medications";
+    added: string[];
+    removed: string[];
+}
+
+export function diffMemory(current: PatientMemory | null, next: PatientMemory): MemoryChange[] {
+    return (["allergies", "medications", "chronic_diseases"] as const).map((field) => {
+        const before = current?.[field] ?? [];
+        const beforeTerms = new Set(before.map(normalizeTerm));
+        const nextTerms = new Set(next[field].map(normalizeTerm));
+
+        return {
+            field,
+            added: next[field].filter((item) => !beforeTerms.has(normalizeTerm(item))),
+            removed: before.filter((item) => !nextTerms.has(normalizeTerm(item))),
+        };
+    }).filter((change) => change.added.length > 0 || change.removed.length > 0);
+}
+
+export async function previewMemoryUpdate(patient_id: number, summary: ConsultationSummary) {
+    const { memory, base } = await buildUpdatedPatientMemory(patient_id, summary);
+
+    return { memory, version: memoryVersion(base, summary), changes: diffMemory(base, memory) };
+}
+
+// saves exactly what the doctor saw, without asking the model again
+export async function approveMemoryUpdate(
+    patient_id: number,
+    summary: ConsultationSummary,
+    approval: SignApproval
+): Promise<PatientMemoryUpdate> {
+    const base = await getCurrentMemory(patient_id);
+
+    if (memoryVersion(base, summary) !== approval.version) {
+        throw new ConflictError("The summary or the patient memory changed, please review the changes again");
+    }
+
+    const allergies = mergeAllergies(base?.allergies ?? [], approval.memory.allergies);
+
+    return { memory: { ...approval.memory, allergies }, base };
 }
 
 // calls the llm, so callers should run it outside any open transaction

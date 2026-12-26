@@ -11,3 +11,19 @@ export const patientMemorySchema = z.object({
 });
 
 export type PatientMemory = z.infer<typeof patientMemorySchema>;
+
+const memoryList = z.array(z.string().max(500)).max(100);
+
+// what the doctor reviewed and sends back when signing
+export const signApprovalSchema = z.object({
+    memory: z.object({
+        chronic_diseases: memoryList,
+        allergies: memoryList,
+        medications: memoryList,
+        recurrent_symptoms: memoryList,
+        master_summary: z.string().max(5000)
+    }),
+    version: z.string().length(64)
+});
+
+export type SignApproval = z.infer<typeof signApprovalSchema>;

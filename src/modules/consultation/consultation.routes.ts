@@ -5,7 +5,7 @@ import { aiLimiter } from "../../middleware/raterLimiter";
 import { Router } from "express";
 import { createConsultation, getConsultation, getConsultations, getPatientConsultations, patchConsultation,
          transcribeConsultation, summarizeConsultationController, editSummaryController,
-         signConsultationController } from "./consultation.controller";
+         signConsultationController, previewSignatureController } from "./consultation.controller";
 import { uploadAudio } from "../../config/multer";
 
 
@@ -22,7 +22,8 @@ router.patch("/consultations/:id", authMiddle, patchConsultation);
 router.post ("/consultations/:id/transcribe", authMiddle, aiLimiter, uploadAudio.single ("audio"), transcribeConsultation);
 router.post ("/consultations/:id/summarize", authMiddle, aiLimiter, summarizeConsultationController);
 router.patch('/consultations/:id/summary',authMiddle, editSummaryController);
-router.post('/consultations/:id/sign', authMiddle, signConsultationController);
+router.post('/consultations/:id/sign/preview', authMiddle, aiLimiter, previewSignatureController);
+router.post('/consultations/:id/sign', authMiddle, aiLimiter, signConsultationController);
 
 
 

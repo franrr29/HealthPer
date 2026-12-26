@@ -1,8 +1,9 @@
 import { NextFunction, Request, Response } from "express";
 import { createConsultation as createConsultationService, getConsultationByIdService, 
   patchFields, summarizeConsultation, editConsultationSummary, signConsultationService, transcribeConsultationAudio,
-  listConsultations, listPatientConsultations } from "./consultation.service";
+  listConsultations, listPatientConsultations, previewSignature } from "./consultation.service";
 import { schemaConsult, schemaConsultParams, schemaConsultPatch } from "../../schemas/schema.consultation";
+import { signApprovalSchema } from "../../schemas/schema.patientMemory";
 import { consultationListQuerySchema } from "../../schemas/schema.pagination";
 
 
@@ -333,6 +334,29 @@ export async function editSummaryController (req: Request, res: Response, next: 
 }
 
 
+export async function previewSignatureController(req: Request, res: Response, next: NextFunction) {
+
+  try {
+
+    if (!req.user) {
+
+      res.status(401).json({ success: false, message: "Unauthorized" });
+      return;
+
+    }
+
+    const { id: consultation_id } = schemaConsultParams.parse(req.params);
+    const preview = await previewSignature(consultation_id, req.user.id);
+
+    res.status(200).json({ success: true, data: preview });
+
+  } catch (error) {
+
+    next(error);
+  }
+}
+
+
 //Funcion que permite al doctor firmar la consulta luego de verificar en service y darle status signed:
 export async function signConsultationController(req: Request, res: Response, next: NextFunction) {
 
@@ -352,7 +376,10 @@ export async function signConsultationController(req: Request, res: Response, ne
 
     //Sin if porque service ya maneja el error si no hay resumen de la consulta o no existe
 
-    await signConsultationService(consultation_id, doctor_id);
+    // without a body the memory is computed at signing time
+    const hasApproval = Object.keys(req.body ?? {}).length > 0;
+
+    await signConsultationService(consultation_id, doctor_id, hasApproval ? signApprovalSchema.parse(req.body) : undefined);
 
     return res.status(200).json({
       message: "Consultation signed successfully"
