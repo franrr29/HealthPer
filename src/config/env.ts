@@ -47,6 +47,8 @@ export const serverSchema = z.object({
   // optional: enables the job queue. rediss:// for a tls connection
   REDIS_URL: z.string().optional(),
   // for hosts without a free worker process: the api runs the worker too
+  // optional: sends the content of every ai call to langsmith. the sdk reads the other LANGSMITH_ variables itself
+  LANGSMITH_TRACING: z.string().optional(),
   RUN_WORKER_IN_API: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
 
 }).refine((data) => data.NODE_ENV !== "production" || Boolean(data.DB_CA_CERT), {

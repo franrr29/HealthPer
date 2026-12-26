@@ -1,3 +1,4 @@
+import { traceRun } from "../tracing";
 import { z } from "zod";
 import { TOOL_LIMITS } from "../../../config/ai.config";
 import * as consultationRepository from "../../consultation/consultation.repository";
@@ -80,7 +81,11 @@ const TOOLS = [
 export const TOOL_DEFINITIONS: ToolDefinition[] = TOOLS.map((tool) => tool.definition);
 
 // mistakes of the model come back as text so it can correct itself
-export async function runTool(scope: ToolScope, name: string, rawArgs: string): Promise<string> {
+export function runTool(scope: ToolScope, name: string, rawArgs: string): Promise<string> {
+    return traceRun({ name, type: "tool", inputs: { arguments: rawArgs }, toOutputs: (result) => ({ result }) }, () => executeTool(scope, name, rawArgs));
+}
+
+async function executeTool(scope: ToolScope, name: string, rawArgs: string): Promise<string> {
   const tool = TOOLS.find((candidate) => candidate.definition.name === name);
 
   if (!tool) return "Error: esa herramienta no existe.";

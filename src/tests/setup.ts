@@ -23,3 +23,6 @@ jest.mock("resend", () => ({
     emails: { send: jest.fn().mockResolvedValue({ error: null }) },
   })),
 }));
+
+// .env may enable tracing: tests never send anything to langsmith
+process.env.LANGSMITH_TRACING = "false";

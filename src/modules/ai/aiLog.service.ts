@@ -4,6 +4,7 @@ import { logger } from "../../config/logger";
 import { looksLikeInjection } from "../../utils/promptSafety";
 import { getAiContext } from "./aiContext";
 import * as aiLogRepository from "./aiLog.repository";
+import { traceRun } from "./tracing";
 import type { AiCallUsage, AiUsageRow } from "../../types/aiLog.types";
 
 const FALLBACK_MODELS = new Set([LLM_FALLBACK.model, LLM_LAST_RESORT.model, WHISPER_FALLBACK.model]);
@@ -30,6 +31,22 @@ interface AiCall<T> {
   input?: string;
   run: () => Promise<T>;
   usageOf?: (result: T) => AiCallUsage;
+}
+
+// what each provider returns, reduced to what is worth reading in a trace
+function describeResult(result: unknown, usage: AiCallUsage): Record<string, unknown> {
+  const reply = result as { choices?: { message?: unknown }[]; text?: string };
+
+  return {
+    content: reply.choices?.[0]?.message ?? reply.text ?? null,
+    ...(usage.inputTokens !== undefined && {
+      usage_metadata: {
+        input_tokens: usage.inputTokens,
+        output_tokens: usage.outputTokens ?? 0,
+        total_tokens: usage.inputTokens + (usage.outputTokens ?? 0),
+      },
+    }),
+  };
 }
 
 export async function measureAiCall<T>({ provider, model, input, run, usageOf }: AiCall<T>): Promise<T> {
@@ -68,7 +85,16 @@ export async function measureAiCall<T>({ provider, model, input, run, usageOf }:
   };
 
   try {
-    const result = await run();
+    const result = await traceRun(
+      {
+        name: model,
+        type: "llm",
+        inputs: input === undefined ? {} : { input },
+        metadata: { ls_provider: provider, ls_model_name: model },
+        toOutputs: (reply) => describeResult(reply, usageOf?.(reply as T) ?? {}),
+      },
+      run
+    );
     await save("ok", usageOf?.(result) ?? {});
 
     return result;
