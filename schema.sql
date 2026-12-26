@@ -164,7 +164,9 @@ CREATE TABLE ai_logs (
 
   error_msg       TEXT, 
 
-  cost_usd        DECIMAL(10,6), 
+  cost_usd        DECIMAL(10,8), 
+  is_fallback     BOOLEAN NOT NULL DEFAULT FALSE,
+  is_suspicious   BOOLEAN NOT NULL DEFAULT FALSE,
 
   created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP, 
 

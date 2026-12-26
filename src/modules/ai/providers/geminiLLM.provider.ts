@@ -3,6 +3,7 @@ import type { ZodType } from "zod";
 import { env } from "../../../config/env";
 import { ExternalServiceError } from "../../../errors";
 import { withRetry } from "../retry";
+import { measureAiCall } from "../aiLog.service";
 import { parseJsonAnswer } from "./parseJsonAnswer";
 import type { LLMConfig, LLMProvider, RetryConfig } from "../../../types/llm.types";
 
@@ -30,21 +31,28 @@ export class GeminiLLMProvider implements LLMProvider {
   }
 
   private async complete(prompt: string, systemPrompt: string | undefined, isJson: boolean): Promise<string> {
-    const response = await withRetry(
-      () =>
-        this.client.models.generateContent({
-          model: this.config.model,
-          contents: prompt,
-          config: {
-            systemInstruction: systemPrompt?.trim() || undefined,
-            temperature: this.config.temperature,
-            maxOutputTokens: this.config.maxTokens,
-            ...(isJson && { responseMimeType: "application/json" }),
-          },
-        }),
-      this.retry,
-      PROVIDER_NAME
-    );
+    const request = () =>
+      this.client.models.generateContent({
+        model: this.config.model,
+        contents: prompt,
+        config: {
+          systemInstruction: systemPrompt?.trim() || undefined,
+          temperature: this.config.temperature,
+          maxOutputTokens: this.config.maxTokens,
+          ...(isJson && { responseMimeType: "application/json" }),
+        },
+      });
+
+    const response = await measureAiCall({
+      provider: PROVIDER_NAME,
+      model: this.config.model,
+      input: prompt,
+      run: () => withRetry(request, this.retry, PROVIDER_NAME),
+      usageOf: ({ usageMetadata }) => ({
+        inputTokens: usageMetadata?.promptTokenCount,
+        outputTokens: (usageMetadata?.candidatesTokenCount ?? 0) + (usageMetadata?.thoughtsTokenCount ?? 0),
+      }),
+    });
 
     if (!response.text) {
       throw new ExternalServiceError("LLM returned empty response", PROVIDER_NAME);

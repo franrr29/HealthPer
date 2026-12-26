@@ -2,13 +2,14 @@
 
 import { Router } from "express";
 import { authMiddle } from "../../middleware/auth.middleware";
-import { getDoctorData, getDoctorInsights, getDoctorStatsById, getRecentActivity, getTopConditions } from "./doctors.controller";
+import { getDoctorAiUsage, getDoctorData, getDoctorInsights, getDoctorStatsById, getRecentActivity, getTopConditions } from "./doctors.controller";
 
 const router= Router();
 
 router.get("/me", authMiddle, getDoctorData);
 router.get("/stats", authMiddle, getDoctorStatsById);
 router.get("/insights", authMiddle, getDoctorInsights);
+router.get("/ai-usage", authMiddle, getDoctorAiUsage);
 router.get("/recent-activity", authMiddle, getRecentActivity);
 router.get("/top-conditions", authMiddle, getTopConditions);
 

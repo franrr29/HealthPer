@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../errors";
 import { buildUpdatedPatientMemory, savePatientMemory } from "../ai/memory.service";
 import { buildConsultationIndex, saveConsultationIndex } from "../ai/indexing.service";
 import { transcribeAudio } from "../ai/whisper.service";
+import { trackAi } from "../ai/aiContext";
 import { consultationSummarySchema, ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import * as patientRepository from "../patient/patient.repository";
 import * as consultationRepository from "./consultation.repository";
@@ -126,7 +127,7 @@ export async function transcribeConsultationAudio(
   // checked before calling whisper so a signed or foreign consultation never spends quota
   await ensureNotSigned(consultation_id, doctor_id, "Cannot transcribe into a signed consultation");
 
-  const transcription = await transcribeAudio(audioBuffer, mimetype);
+  const transcription = await trackAi("transcription", doctor_id, () => transcribeAudio(audioBuffer, mimetype));
 
   if (transcription) {
     await appendTranscript(consultation_id, doctor_id, transcription);
@@ -151,7 +152,8 @@ export async function summarizeConsultation(
     throw new ValidationError("Transcript is required for summarization");
   }
 
-  const summary = await generateConsultationSummary(consultation.patient_id, consultation.transcript);
+  const { patient_id, transcript } = consultation;
+  const summary = await trackAi("summary", doctor_id, () => generateConsultationSummary(patient_id, transcript));
 
   const isSaved = await consultationRepository.updateAiSummary(
     consultation_id,
@@ -203,11 +205,12 @@ export async function signConsultationService(
 
   // the slow external calls run first so no db connection or row lock is held while waiting on them;
   // if any of them fails nothing has been written and the consultation stays unsigned
-  const memoryUpdate = await buildUpdatedPatientMemory(
-    consultation.patient_id,
-    toConsultationSummary(summaryToUse)
+  const memoryUpdate = await trackAi("memory", doctor_id, () =>
+    buildUpdatedPatientMemory(consultation.patient_id, toConsultationSummary(summaryToUse))
   );
-  const consultationIndex = await buildConsultationIndex(consultation.transcript ?? "");
+  const consultationIndex = await trackAi("indexing", doctor_id, () =>
+    buildConsultationIndex(consultation.transcript ?? "")
+  );
 
   const signedConsultation = await consultationRepository.signWithTransaction(
     consultation_id,

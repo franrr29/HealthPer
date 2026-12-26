@@ -1,6 +1,7 @@
 import { getPatientByID, getPatientMemoryService } from '../patient/patient.service';
 import { buildSuggestedQuestionsPrompt, formatPatientMemoryForPrompt } from '../ai/prompt.service';
 import { getLLMProvider } from '../ai/llm.factory';
+import { trackAi } from '../ai/aiContext';
 import { suggestedQuestionsAnswerSchema } from '../../schemas/schema.questions';
 
 
@@ -12,7 +13,9 @@ export async function generateSuggestedQuestionsService(transcript: string, pati
 
     const prompt = buildSuggestedQuestionsPrompt(transcript, formatPatientMemoryForPrompt(patientMemory));
 
-    const { questions } = await getLLMProvider().generateJSON(prompt, undefined, suggestedQuestionsAnswerSchema);
+    const { questions } = await trackAi("questions", doctor_id, () =>
+        getLLMProvider().generateJSON(prompt, undefined, suggestedQuestionsAnswerSchema)
+    );
 
     return questions;
 }

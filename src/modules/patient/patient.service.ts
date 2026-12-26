@@ -2,6 +2,7 @@ import { NotFoundError } from "../../errors";
 import { retrieveRelevantChunks } from "../ai/rag.service";
 import { buildAskPrompt } from "../ai/prompt.service";
 import { generateTextAnswer } from "../ai/llm.service";
+import { trackAi } from "../ai/aiContext";
 import * as patientRepository from "./patient.repository";
 import { toPage, Page } from "../../utils/pagination";
 import { FOLLOW_UP_AFTER_DAYS, FOLLOW_UP_LIMIT } from "../../config/pagination.config";
@@ -76,15 +77,15 @@ export async function askPatientMemoryService(
   // validate ownership before touching the patient's chunks
   await getPatientByID(doctor_id, patient_id);
 
-  const retrievedChunks = await retrieveRelevantChunks(patient_id, question, 5);
+  return trackAi("chat", doctor_id, async () => {
+    const retrievedChunks = await retrieveRelevantChunks(patient_id, question, 5);
 
-  if (retrievedChunks.length === 0) {
-    return "There isn't enough information in this patient's history yet to answer that question.";
-  }
+    if (retrievedChunks.length === 0) {
+      return "There isn't enough information in this patient's history yet to answer that question.";
+    }
 
-  const prompt = buildAskPrompt(question, retrievedChunks);
-
-  return generateTextAnswer(prompt);
+    return generateTextAnswer(buildAskPrompt(question, retrievedChunks));
+  });
 }
 
 export async function getPatientsNeedingFollowUp(doctor_id: number): Promise<PatientFollowUp[]> {

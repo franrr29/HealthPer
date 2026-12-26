@@ -2,6 +2,7 @@
 
 import {Request,Response, NextFunction } from "express";
 import { getDoctorByIdService, getDoctorInsightsService, getDoctorStatsByIdService, getRecentActivityService, getTopConditionsService } from "./doctor.service";
+import { getAiUsage } from "../ai/aiLog.service";
 
 
 export async function getDoctorData(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -63,6 +64,24 @@ export async function getDoctorInsights(req: Request, res: Response, next: NextF
         const insights = await getDoctorInsightsService(req.user?.id);
 
         res.status(200).json({ success: true, data: insights });
+
+    } catch (error) {
+
+        next(error);
+    }
+}
+
+
+export async function getDoctorAiUsage(req: Request, res: Response, next: NextFunction): Promise<void> {
+
+    try {
+
+        if (!req.user) {
+            res.status(401).json({ success: false, message: "Unauthorized" });
+            return;
+        }
+
+        res.status(200).json({ success: true, data: await getAiUsage(req.user.id) });
 
     } catch (error) {
 

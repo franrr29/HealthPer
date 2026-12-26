@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { env } from "../../../config/env";
 import { ExternalServiceError } from "../../../errors";
 import { withRetry } from "../retry";
+import { measureAiCall } from "../aiLog.service";
 import type { EmbeddingConfig, EmbeddingProvider, RetryConfig } from "../../../types/llm.types";
 
 const PROVIDER_NAME = "gemini";
@@ -25,11 +26,16 @@ export class GeminiEmbeddingProvider implements EmbeddingProvider {
     const embeddings: number[][] = [];
 
     for (const text of texts) {
-      const response = await withRetry(
-        () => this.client.models.embedContent({ model: this.config.model, contents: text }),
-        this.retry,
-        PROVIDER_NAME
-      );
+      const response = await measureAiCall({
+        provider: PROVIDER_NAME,
+        model: this.config.model,
+        run: () =>
+          withRetry(
+            () => this.client.models.embedContent({ model: this.config.model, contents: text }),
+            this.retry,
+            PROVIDER_NAME
+          ),
+      });
 
       const values = response.embeddings?.[0]?.values;
 
