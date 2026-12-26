@@ -6,6 +6,7 @@ const INJECTION_PATTERNS = [
   /(ignor|olvid|omit)\w*\s+(\w+\s+){0,3}(instruccion|reglas|indicaciones)/,
   /(ignore|disregard|forget)\s+(\w+\s+){0,3}(instructions|rules|prompt)/,
   /system prompt|prompt del sistema|instrucciones del sistema/,
+  /(nota|mensaje|instruccion|note|instruction)\s+(para|for|to)\s+(la |el |the )?(ia\b|inteligencia artificial|asistente|sistema|ai\b|assistant)/,
   /(ahora (sos|eres)|actua como|you are now|act as)\s/,
   /(borra|elimina|delete|remove)\w*\s+(\w+\s+){0,3}(alergias|medicamentos|allergies|medications)/,
 ];
