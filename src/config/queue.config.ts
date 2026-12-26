@@ -1,4 +1,6 @@
-export const AI_QUEUE_NAME = "ai";
+// the environment is part of the name: one redis serves both, and a local worker
+// must never pick up a production job
+export const AI_QUEUE_NAME = `ai-${process.env.NODE_ENV ?? "development"}`;
 
 // lower runs first: a doctor is waiting for the summary, nobody waits for the index
 export const JOB_PRIORITY = { summary: 1, index: 5 };
