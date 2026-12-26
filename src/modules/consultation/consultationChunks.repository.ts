@@ -29,6 +29,10 @@ export async function saveChunksAndEmbeddings(patient_id: number,consultation_id
 
 
 
+export async function deleteByConsultation(consultation_id: number, connection: PoolConnection): Promise<void> {
+  await connection.query("DELETE FROM consultation_chunks WHERE consultation_id = ?", [consultation_id]);
+}
+
 // Obtiene todos los chunks y embeddings de un paciente.
 export async function getChunksByPatient(
   patient_id: number

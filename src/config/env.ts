@@ -42,6 +42,12 @@ export const serverSchema = z.object({
   // the resend.dev sender only delivers to the account owner; production needs a verified domain
   EMAIL_FROM: z.string().min(3).default("HealthPer <onboarding@resend.dev>"),
 
+
+  // optional: enables the job queue. rediss:// for a tls connection
+  REDIS_URL: z.string().optional(),
+  // for hosts without a free worker process: the api runs the worker too
+  RUN_WORKER_IN_API: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+
 }).refine((data) => data.NODE_ENV !== "production" || Boolean(data.DB_CA_CERT), {
   message: "DB_CA_CERT is required in production",
   path: ["DB_CA_CERT"],

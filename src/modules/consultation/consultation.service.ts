@@ -1,9 +1,10 @@
 import { generateConsultationSummary } from "../ai/llm.service";
 import { ConflictError, NotFoundError, ValidationError } from "../../errors";
 import { approveMemoryUpdate, buildUpdatedPatientMemory, previewMemoryUpdate, savePatientMemory } from "../ai/memory.service";
-import { buildConsultationIndex, saveConsultationIndex } from "../ai/indexing.service";
+import { buildConsultationIndex, replaceConsultationIndex, saveConsultationIndex } from "../ai/indexing.service";
 import { transcribeAudio } from "../ai/whisper.service";
 import { trackAi } from "../ai/aiContext";
+import { enqueue, isQueueEnabled } from "../jobs/queue";
 import { consultationSummarySchema, ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import type { SignApproval } from "../../schemas/schema.patientMemory";
 import * as patientRepository from "../patient/patient.repository";
@@ -169,6 +170,43 @@ export async function summarizeConsultation(
   return summary;
 }
 
+// queued when redis is available, otherwise the doctor waits for the answer as before
+export async function requestSummary(
+  consultation_id: number,
+  doctor_id: number
+): Promise<{ jobId: string } | { summary: ConsultationSummary }> {
+  if (isQueueEnabled()) {
+    // fail now what would fail in the worker, so the doctor sees why
+    await ensureNotSigned(consultation_id, doctor_id, "Cannot re-summarize a signed consultation");
+
+    const consultation = await getConsultationByIdService(consultation_id, doctor_id);
+
+    if (!consultation?.transcript) {
+      throw new ValidationError("Transcript is required for summarization");
+    }
+
+    const jobId = await enqueue("summary", { consultationId: consultation_id, doctorId: doctor_id });
+
+    if (jobId) return { jobId };
+  }
+
+  return { summary: await summarizeConsultation(consultation_id, doctor_id) };
+}
+
+export async function indexSignedConsultation(consultation_id: number, doctor_id: number): Promise<void> {
+  const consultation = await consultationRepository.getForSigning(consultation_id, doctor_id);
+
+  if (!consultation) {
+    throw new NotFoundError("Consultation not found");
+  }
+
+  const index = await trackAi("indexing", doctor_id, () => buildConsultationIndex(consultation.transcript ?? ""));
+
+  if (index) {
+    await replaceConsultationIndex(consultation.patient_id, consultation_id, index);
+  }
+}
+
 export async function editConsultationSummary(
   consultation_id: number,
   doctor_id: number,
@@ -223,9 +261,10 @@ export async function signConsultationService(
   const memoryUpdate = approval
     ? await approveMemoryUpdate(patient_id, summary, approval)
     : await trackAi("memory", doctor_id, () => buildUpdatedPatientMemory(patient_id, summary));
-  const consultationIndex = await trackAi("indexing", doctor_id, () =>
-    buildConsultationIndex(consultation.transcript ?? "")
-  );
+  // with a queue the index is built after signing and retried if it fails
+  const consultationIndex = isQueueEnabled()
+    ? null
+    : await trackAi("indexing", doctor_id, () => buildConsultationIndex(consultation.transcript ?? ""));
 
   const signedConsultation = await consultationRepository.signWithTransaction(
     consultation_id,
@@ -242,6 +281,10 @@ export async function signConsultationService(
   // nothing was updated, so another request signed it between the check and the write
   if (!signedConsultation) {
     throw new ConflictError("Consultation is already signed");
+  }
+
+  if (isQueueEnabled() && !(await enqueue("index", { consultationId: consultation_id, doctorId: doctor_id }))) {
+    await indexSignedConsultation(consultation_id, doctor_id);
   }
 
   return {

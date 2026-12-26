@@ -1,8 +1,9 @@
 import { NextFunction, Request, Response } from "express";
 import { createConsultation as createConsultationService, getConsultationByIdService, 
-  patchFields, summarizeConsultation, editConsultationSummary, signConsultationService, transcribeConsultationAudio,
+  patchFields, requestSummary, editConsultationSummary, signConsultationService, transcribeConsultationAudio,
   listConsultations, listPatientConsultations, previewSignature } from "./consultation.service";
-import { schemaConsult, schemaConsultParams, schemaConsultPatch } from "../../schemas/schema.consultation";
+import { getJobStatus } from "../jobs/job.service";
+import { schemaConsult, schemaConsultParams, schemaConsultPatch, schemaJobParams } from "../../schemas/schema.consultation";
 import { signApprovalSchema } from "../../schemas/schema.patientMemory";
 import { consultationListQuerySchema } from "../../schemas/schema.pagination";
 
@@ -266,21 +267,16 @@ export async function summarizeConsultationController (req: Request, res: Respon
     const { id: doctor_id } = req.user;
     const { id: consultation_id } = schemaConsultParams.parse(req.params);
 
-    const sendInfo= await summarizeConsultation(consultation_id, doctor_id);
+    const result = await requestSummary(consultation_id, doctor_id);
 
-    if (!sendInfo) {
-
-      return res.status(404).json({
-
-        success: false, message: "Consultation not found or transcript missing"
-
-      });
-    } 
+    if ("jobId" in result) {
+      return res.status(202).json({ success: true, message: "Summary queued", data: result });
+    }
 
     return res.status(200).json({
 
-      message: "Consultation summarized successfully", 
-      data: sendInfo 
+      message: "Consultation summarized successfully",
+      data: result.summary
 
   })
 
@@ -289,6 +285,35 @@ export async function summarizeConsultationController (req: Request, res: Respon
 
     next(error);    
 } 
+}
+
+
+export async function getSummaryJobController(req: Request, res: Response, next: NextFunction) {
+
+  try {
+
+    if (!req.user) {
+
+      res.status(401).json({ success: false, message: "Unauthorized" });
+      return;
+
+    }
+
+    const { id: consultation_id } = schemaConsultParams.parse(req.params);
+    const { jobId } = schemaJobParams.parse(req.params);
+    const job = await getJobStatus(jobId, consultation_id, req.user.id);
+
+    // the summary is read from the database, redis only knows whether it is done
+    const summary = job.status === "completed"
+      ? (await getConsultationByIdService(consultation_id, req.user.id))?.ai_summary
+      : undefined;
+
+    res.status(200).json({ success: true, data: { ...job, summary } });
+
+  } catch (error) {
+
+    next(error);
+  }
 }
 
 

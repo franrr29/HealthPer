@@ -16,6 +16,10 @@ export const schemaConsultParams = z.object({
 //coerce convierte el string del url a num
 
 
+export const schemaJobParams = z.object({
+  jobId: z.string().max(64)
+});
+
 //PATCH ZOD para consultas:
 export const schemaConsultPatch = z.object({
   transcript: z.string().trim().min(1).max(INPUT_LIMITS.transcript).optional(),

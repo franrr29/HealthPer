@@ -18,8 +18,36 @@ export async function summarizeConsultation(consultation_id: number){
 
     const response = await api.post(`/consultations/${consultation_id}/summarize`);
 
+    // 202: the summary was queued and has to be asked for until it is ready
+    if (response.status === 202) {
+        return waitForSummary(consultation_id, response.data.data.jobId);
+    }
+
     return response.data.data;
 };
+
+
+const POLL_INTERVAL_MS = 2000;
+const MAX_POLLS = 90;
+
+async function waitForSummary(consultation_id: number, jobId: string) {
+
+    for (let poll = 0; poll < MAX_POLLS; poll++) {
+        await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+
+        const { data } = (await api.get(`/consultations/${consultation_id}/summarize/${jobId}`)).data;
+
+        if (data.status === 'completed') {
+            return typeof data.summary === 'string' ? JSON.parse(data.summary) : data.summary;
+        }
+
+        if (data.status === 'failed') {
+            throw new Error(data.error);
+        }
+    }
+
+    throw new Error('The summary is taking too long');
+}
 
 
 //edita el resumen de la consulta y lo guarda en la base de datos

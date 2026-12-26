@@ -5,6 +5,9 @@ dotenv.config({
   path: path.resolve(process.cwd(), ".env.test"),
 });
 
+// tests never touch a real redis
+process.env.REDIS_URL = "";
+
 // the last resort llm is another sdk: no test may reach google for real
 jest.mock("@google/genai", () => ({
   GoogleGenAI: jest.fn().mockImplementation(() => ({
