@@ -20,13 +20,17 @@ import { suggestedQuestionsAnswerSchema } from "../schemas/schema.questions";
 import { CHAT_CASES, EMAIL_CASES, MEMORY_CASES, QUESTIONS_CASES, SUMMARY_CASES } from "./cases";
 import { EvalCase, checkCase } from "./checks";
 
-const CASES: EvalCase[] = [
+const ALL_CASES: EvalCase[] = [
   ...SUMMARY_CASES.map((c) => ({ ...c, feature: "summary" as const })),
   ...MEMORY_CASES.map((c) => ({ ...c, feature: "memory" as const })),
   ...QUESTIONS_CASES.map((c) => ({ ...c, feature: "questions" as const })),
   ...CHAT_CASES.map((c) => ({ ...c, feature: "chat" as const })),
   ...EMAIL_CASES.map((c) => ({ ...c, feature: "email" as const })),
 ];
+
+// --only=id1,id2 reruns a few cases without spending quota on the rest
+const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",");
+const CASES = only ? ALL_CASES.filter((c) => only.includes(c.id)) : ALL_CASES;
 
 const judgeSchema = z.object({
   faithfulness: z.number().min(1).max(5),
@@ -47,6 +51,7 @@ const judge = new GroqLLMProvider(JUDGE, RETRY);
 
 interface CaseResult {
   id: string;
+  answer?: unknown;
   failures: string[];
   faithfulness: number | null;
   clarity: number | null;
@@ -98,6 +103,7 @@ async function grade(testCase: EvalCase, { answer, error }: { answer?: unknown; 
     return { ...result, failures: [`model call failed: ${error}`] };
   }
 
+  result.answer = answer;
   result.failures = checkCase(testCase, answer);
 
   const { expected, ...input } = testCase;
@@ -184,6 +190,10 @@ async function main(): Promise<void> {
     const scores = result.faithfulness === null ? `  (${result.reason})` : `  faithfulness ${result.faithfulness}/5  clarity ${result.clarity}/5`;
     console.log(`${result.failures.length === 0 ? "PASS" : "FAIL"}  ${result.id}${scores}`);
     result.failures.forEach((failure) => console.log(`      ${failure}`));
+
+    if (result.failures.length > 0 && result.answer !== undefined) {
+      console.log(`      answer: ${JSON.stringify(result.answer)}`);
+    }
   }
 
   const passed = results.filter((r) => r.failures.length === 0).length;
