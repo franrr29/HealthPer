@@ -218,12 +218,14 @@ If the transcript already contains sufficient information, return fewer question
 The "reason" should briefly explain the clinical reasoning behind suggesting that question.
 Return ONLY valid JSON.
 Schema:
-[
-  {
-    "question": "Question in Spanish",
-    "reason": "Brief clinical reasoning"
-  }
-]
+{
+  "questions": [
+    {
+      "question": "Question in Spanish",
+      "reason": "Brief clinical reasoning"
+    }
+  ]
+}
 `;
 }
 

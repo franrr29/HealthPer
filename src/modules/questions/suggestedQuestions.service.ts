@@ -1,7 +1,7 @@
 import { getPatientByID, getPatientMemoryService } from '../patient/patient.service';
 import { buildSuggestedQuestionsPrompt, formatPatientMemoryForPrompt } from '../ai/prompt.service';
-import { generateTextAnswer } from '../ai/llm.service';
-import { ExternalServiceError } from '../../errors';
+import { getLLMProvider } from '../ai/llm.factory';
+import { suggestedQuestionsAnswerSchema } from '../../schemas/schema.questions';
 
 
 export async function generateSuggestedQuestionsService(transcript: string, patient_id: number, doctor_id: number) {
@@ -12,19 +12,7 @@ export async function generateSuggestedQuestionsService(transcript: string, pati
 
     const prompt = buildSuggestedQuestionsPrompt(transcript, formatPatientMemoryForPrompt(patientMemory));
 
-    const llmResponse = await generateTextAnswer(prompt);
+    const { questions } = await getLLMProvider().generateJSON(prompt, undefined, suggestedQuestionsAnswerSchema);
 
-
-    //por si el llm devuelve algo que no es un json valido, lo parseo y si falla tiro error
-
-    try {
-
-        const questions = JSON.parse(llmResponse) as { question: string; reason: string }[];
-
-        return questions;
-        
-    } catch {
-
-        throw new ExternalServiceError('Failed to parse suggested questions', 'groq');
-    }
+    return questions;
 }
