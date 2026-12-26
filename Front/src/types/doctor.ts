@@ -36,3 +36,18 @@ export interface DoctorProfile {
   facility?: string;
   created_at?: string;
 }
+
+export interface DoctorInsights {
+  totalPatients: number;
+  monthlyConsultations: number[];
+  avgHoursToSign: number | null;
+  editedSummaryRate: number | null;
+}
+
+export interface RecentActivity {
+  consultation_id: number;
+  patient_id: number;
+  patient_name: string;
+  status: string;
+  timestamp: string;
+}

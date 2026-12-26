@@ -55,8 +55,8 @@ describe("dashboard data", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.data.totalPatients).toBe(3);
-        expect(res.body.data.weeklyConsultations).toHaveLength(8);
-        expect(res.body.data.weeklyConsultations[7]).toBe(2);
+        expect(res.body.data.monthlyConsultations).toHaveLength(12);
+        expect(res.body.data.monthlyConsultations[11]).toBe(2);
         expect(res.body.data.editedSummaryRate).toBe(0);
     });
 

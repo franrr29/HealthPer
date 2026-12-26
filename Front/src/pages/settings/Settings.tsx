@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getDoctorData, getDoctorStats } from "@/services/doctor.service";
-import { getPatients } from "@/services/patients.service";
+import { getDoctorData, getDoctorInsights, getDoctorStats } from "@/services/doctor.service";
 
 interface ProfileField {
   label: string;
@@ -18,9 +17,9 @@ export default function Settings() {
     queryFn: getDoctorStats,
   });
 
-  const { data: patients } = useQuery({
-    queryKey: ["patients"],
-    queryFn: getPatients,
+  const { data: insights } = useQuery({
+    queryKey: ["doctorInsights"],
+    queryFn: getDoctorInsights,
   });
 
   if (isLoading) {
@@ -50,7 +49,7 @@ export default function Settings() {
   ].filter((f) => Boolean(f.value));
 
   const stats = [
-    { label: "Patients", value: patients?.length },
+    { label: "Patients", value: insights?.totalPatients },
     { label: "Consultations", value: doctorStats?.totalConsultations },
   ].filter((s) => s.value !== undefined);
 

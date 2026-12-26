@@ -16,7 +16,7 @@ type RecentConsultationRow = RecentConsultation & RowDataPacket;
 type RecentActivityRow = RecentActivity & RowDataPacket;
 type PatientConditionsRow = PatientConditionsRaw & RowDataPacket;
 type CountRow = { total: number } & RowDataPacket;
-type WeeklyCountRow = { weeks_ago: number; total: number } & RowDataPacket;
+type MonthlyCountRow = { months_ago: number; total: number } & RowDataPacket;
 type SigningMetricsRow = { avg_hours: string | null; edited_rate: string | null } & RowDataPacket;
 
 // password_hash is never selected so it can't leak through this layer
@@ -102,24 +102,21 @@ export async function getPatientCount(doctorId: number): Promise<number> {
   return Number(rows[0].total);
 }
 
-// weeks start on monday; weeks_ago 0 is the current one
-export async function getWeeklyCounts(
+// months_ago 0 is the current calendar month
+export async function getMonthlyCounts(
   doctorId: number,
-  weeks: number
-): Promise<{ weeksAgo: number; total: number }[]> {
-  const [rows] = await conexionDB.query<WeeklyCountRow[]>(
-    `SELECT DATEDIFF(
-              DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY),
-              DATE_SUB(DATE(created_at), INTERVAL WEEKDAY(created_at) DAY)
-            ) DIV 7 AS weeks_ago,
+  months: number
+): Promise<{ monthsAgo: number; total: number }[]> {
+  const [rows] = await conexionDB.query<MonthlyCountRow[]>(
+    `SELECT PERIOD_DIFF(DATE_FORMAT(CURDATE(), '%Y%m'), DATE_FORMAT(created_at, '%Y%m')) AS months_ago,
             COUNT(*) AS total
      FROM consultations
-     WHERE doctor_id = ? AND created_at >= CURDATE() - INTERVAL ? WEEK
-     GROUP BY weeks_ago`,
-    [doctorId, weeks]
+     WHERE doctor_id = ? AND created_at >= DATE_FORMAT(CURDATE() - INTERVAL ? MONTH, '%Y-%m-01')
+     GROUP BY months_ago`,
+    [doctorId, months - 1]
   );
 
-  return rows.map((row) => ({ weeksAgo: Number(row.weeks_ago), total: Number(row.total) }));
+  return rows.map((row) => ({ monthsAgo: Number(row.months_ago), total: Number(row.total) }));
 }
 
 export async function getSigningMetrics(

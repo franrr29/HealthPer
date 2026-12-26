@@ -1,5 +1,6 @@
 import api from './api.ts';
-import type { PendingConsultation } from '../types/consultation';
+import type { ConsultationFilter, ConsultationListItem } from '../types/consultation';
+import type { Page } from '../types/pagination';
 
 
 //crea una nueva consulta con audio
@@ -55,11 +56,14 @@ export async function transcribeAudio(consultation_id: number, audioBuffer: Blob
 }
 
 
-//consultas pendientes del dr:
-export async function getPendingConsultations(): Promise<PendingConsultation[]> {
+//pagina de consultas del dr; con patientId devuelve solo el historial de ese paciente:
+export async function getConsultationsPage(
+    { patientId, status, cursor, limit }: { patientId?: number; status?: ConsultationFilter; cursor?: number; limit?: number }
+): Promise<Page<ConsultationListItem>> {
 
-    const response = await api.get('/consultations/pending');
+    const url = patientId ? `/patients/${patientId}/consultations` : '/consultations';
+
+    const response = await api.get(url, { params: { cursor, limit, status: status === 'all' ? undefined : status } });
 
     return response.data.data;
 }
-

@@ -18,12 +18,15 @@ export type Consultation = {
     created_at: string
 }
 
-export type PendingConsultation = {
-    consultation_id: number,
+export type ConsultationListItem = {
+    id: number,
     patient_id: number,
     patient_name: string,
-    status: string,
+    status: "draft" | "reviewed" | "signed",
     created_at: string,
     hours_pending: number,
+    headline: string | null,
 }
+
+export type ConsultationFilter = "all" | "pending" | "draft" | "reviewed" | "signed"
 

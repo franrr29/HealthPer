@@ -1,8 +1,9 @@
+import { Link } from "react-router-dom";
 import { formatDate } from "@/utils/format";
-import type { Consultation } from "@/types/consultation";
+import type { ConsultationListItem } from "@/types/consultation";
 
 interface ConsultationHistoryListProps {
-  consultations?: Consultation[];
+  consultations?: ConsultationListItem[];
   createError: string | null;
   onCreateConsultation: () => void;
 }
@@ -45,12 +46,18 @@ export function ConsultationHistoryList({
                   <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground block">
                     {formatDate(consultation.created_at)}
                   </span>
-                  {consultation.ai_summary && (
+                  {consultation.headline && (
                     <p className="text-xs font-medium text-foreground leading-relaxed truncate">
-                      {consultation.ai_summary.diagnosis || consultation.ai_summary.chief_complaint}
+                      {consultation.headline}
                     </p>
                   )}
                 </div>
+                <Link
+                  to={`/patients/${consultation.patient_id}/consultations/${consultation.id}`}
+                  className="shrink-0 text-xs font-semibold text-wc-blue hover:underline"
+                >
+                  Open
+                </Link>
               </div>
               <div
                 className={`px-4 py-1.5 border-t font-mono text-[9px] font-extrabold uppercase tracking-widest ${

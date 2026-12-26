@@ -30,8 +30,8 @@ export interface DoctorStats {
 
 export interface DoctorInsights {
   totalPatients: number;
-  // oldest week first, the last entry is the current one
-  weeklyConsultations: number[];
+  // oldest month first, the last entry is the current one
+  monthlyConsultations: number[];
   avgHoursToSign: number | null;
   editedSummaryRate: number | null;
 }

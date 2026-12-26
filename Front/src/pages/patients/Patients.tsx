@@ -1,5 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
-import { getPatients } from "@/services/patients.service";
+import { useState } from "react";
+import { getPatientsPage } from "@/services/patients.service";
+import { useCursorPages } from "@/hooks/useCursorPages";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { LoadMoreButton } from "@/components/common/LoadMoreButton";
 import { Link } from "react-router-dom";
 import { calculateAge } from "@/utils/format";
 import { UserPlus } from "lucide-react";
@@ -17,12 +20,15 @@ function getPatientAvatar(gender: string, index: number) {
 }
 
 export default function Patients() {
-  const { data: patients, isLoading, error } = useQuery({
-    queryKey: ["patients"],
-    queryFn: getPatients,
-  });
+  const [term, setTerm] = useState("");
+  const search = useDebouncedValue(term.trim());
 
-  if (isLoading) {
+  const { items: patients, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useCursorPages(
+    ["patients", "list", search],
+    (cursor) => getPatientsPage({ cursor, search: search || undefined }),
+  );
+
+  if (isLoading && !search) {
     return (
       <div className="p-8 font-mono text-xs uppercase tracking-wider text-muted-foreground animate-pulse">
         Loading patients...
@@ -44,7 +50,7 @@ export default function Patients() {
     );
   }
 
-  if (!patients || patients.length === 0) {
+  if (patients.length === 0 && !search && !isLoading) {
     return (
       <div className="max-w-5xl mx-auto my-4 mb-8 space-y-6">
         <div className="flex items-center justify-between border-b border-border pb-4">
@@ -74,7 +80,7 @@ export default function Patients() {
             Patients Directory
           </h1>
           <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5">
-            {patients.length} Registered Patients
+            {patients.length}{hasNextPage ? "+" : ""} {search ? "matching" : "registered"} patients
           </p>
         </div>
         <Link
@@ -85,6 +91,15 @@ export default function Patients() {
           Create New Patient
         </Link>
       </div>
+
+      <input
+        type="search"
+        value={term}
+        onChange={(event) => setTerm(event.target.value)}
+        aria-label="Search patients"
+        placeholder="Search by name or ID"
+        className="w-full rounded-full border border-border bg-card px-5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wc-blue"
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {patients.map((patient, index) => (
@@ -146,6 +161,8 @@ export default function Patients() {
           </Link>
         ))}
       </div>
+
+      <LoadMoreButton hasMore={hasNextPage} isLoading={isFetchingNextPage} onClick={() => fetchNextPage()} />
     </div>
   );
 }

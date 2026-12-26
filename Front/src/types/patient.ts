@@ -15,6 +15,7 @@ export type PatientFollowUp = {
     name: string;
     last_consultation: string | null;
     days_since_last_visit: number | null;
+    follow_up: string | null;
 }
 
 export type PatientChatWidgetProps = {

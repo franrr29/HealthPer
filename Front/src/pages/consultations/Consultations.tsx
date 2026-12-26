@@ -1,29 +1,31 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
-import { useAllConsultations } from "@/hooks/useAllConsultations";
+import { useCursorPages } from "@/hooks/useCursorPages";
+import { getConsultationsPage } from "@/services/consultations.service";
+import { LoadMoreButton } from "@/components/common/LoadMoreButton";
+import type { ConsultationFilter } from "@/types/consultation";
 import { formatShortDate } from "@/lib/utils";
 import { ConsultationStatusBadge } from "@/components/common/ConsultationStatusBadge";
 
 const FILTERS = [
   { value: "all", label: "All" },
+  { value: "pending", label: "Unsigned" },
   { value: "draft", label: "Draft" },
   { value: "reviewed", label: "Reviewed" },
   { value: "signed", label: "Signed" },
-] as const;
-
-type Filter = (typeof FILTERS)[number]["value"];
+] as const satisfies readonly { value: ConsultationFilter; label: string }[];
 
 export default function Consultations() {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [searchParams] = useSearchParams();
+  const [filter, setFilter] = useState<ConsultationFilter>(
+    () => FILTERS.find((f) => f.value === searchParams.get("status"))?.value ?? "all",
+  );
 
-  const { consultations, isLoading, hasPartialError, error } = useAllConsultations();
-
-  const visible = filter === "all" ? consultations : consultations.filter((c) => c.status === filter);
-
-  if (isLoading) {
-    return <div className="p-8 text-sm text-muted-foreground animate-pulse">Loading consultations…</div>;
-  }
+  const { items: consultations, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useCursorPages(
+    ["consultations", "list", filter],
+    (cursor) => getConsultationsPage({ status: filter, cursor }),
+  );
 
   if (error) {
     return (
@@ -35,23 +37,11 @@ export default function Consultations() {
 
   return (
     <div className="mx-auto my-4 mb-8 max-w-5xl space-y-6">
-      <header className="flex items-baseline gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">Consultations</h1>
-        <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
-          {consultations.length}
-        </span>
-      </header>
-
-      {hasPartialError && (
-        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Some consultations could not be loaded. Reload the page to try again.
-        </p>
-      )}
+      <h1 className="text-2xl font-extrabold tracking-tight text-foreground">Consultations</h1>
 
       <div role="tablist" aria-label="Filter by status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {FILTERS.map((f) => {
           const isActive = filter === f.value;
-          const count = f.value === "all" ? consultations.length : consultations.filter((c) => c.status === f.value).length;
           return (
             <button
               key={f.value}
@@ -65,19 +55,19 @@ export default function Consultations() {
                   : "border-border bg-card text-muted-foreground hover:border-wc-blue/40 hover:text-foreground"
               }`}
             >
-              {f.label} <span className={`tabular-nums ${isActive ? "text-white/80" : "text-muted-foreground"}`}>{count}</span>
+              {f.label}
             </button>
           );
         })}
       </div>
 
       <div className="neu-card overflow-hidden rounded-2xl border border-border bg-card">
-        {visible.length === 0 ? (
+        {consultations.length === 0 ? (
           <p className="px-6 py-5 text-sm text-muted-foreground">
-            {consultations.length === 0 ? "No consultations yet." : "No consultations with this status."}
+            {isLoading ? "Loading consultations…" : filter === "all" ? "No consultations yet." : "No consultations with this status."}
           </p>
         ) : (
-          visible.map((consultation, i) => (
+          consultations.map((consultation, i) => (
             <Link
               key={consultation.id}
               to={`/patients/${consultation.patient_id}/consultations/${consultation.id}`}
@@ -95,6 +85,8 @@ export default function Consultations() {
           ))
         )}
       </div>
+
+      <LoadMoreButton hasMore={hasNextPage} isLoading={isFetchingNextPage} onClick={() => fetchNextPage()} />
     </div>
   );
 }

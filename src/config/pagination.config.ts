@@ -4,4 +4,4 @@ export const MAX_SEARCH_LENGTH = 100;
 
 export const FOLLOW_UP_AFTER_DAYS = 30;
 export const FOLLOW_UP_LIMIT = 8;
-export const INSIGHT_WEEKS = 8;
+export const INSIGHT_MONTHS = 12;

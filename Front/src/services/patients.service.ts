@@ -1,41 +1,22 @@
 import api from "../services/api";
 import type { Patient, PatientFollowUp } from "@/types/patient";
-import type { Consultation } from "@/types/consultation";
+import type { Page } from "@/types/pagination";
 
 
-//envia peticion a patient.controller que saca doctor_id de rq.user y manda al serivce para que haga la query:
-export async function getPatients(): Promise<Patient[]> {
+//pagina de pacientes, con busqueda opcional por nombre o documento:
+export async function getPatientsPage(params: { cursor?: number; search?: string; limit?: number }): Promise<Page<Patient>> {
 
     //sin try pq tanQuery atrapa el error
-    const response = await api.get("/patients");
+    const response = await api.get("/patients", { params });
     return response.data.data;
 };
+
 
 
 //trae un paciente por id y su info para ver en detalle:
 export async function getPatientById(id: number): Promise<Patient> {
     const response = await api.get(`/patients/${id}`);
     return response.data.data;
-};
-
-
-
-//trae todas las consultas de un paciente por su id, para verlas en detalle:
-export async function getAllConsultations(patient_id: number): Promise<Consultation[]> {
-    try {
-
-        const response = await api.get(`/patients/${patient_id}/consultations`);
-
-        return response.data.consultations;
-
-    } catch (error: any) {
-
-        if (error.response?.status === 404) {
-            
-            return [];
-        }
-        throw error;
-    }
 };
 
 

@@ -1,7 +1,7 @@
 //Get para traer datos del doctor y mostrarlos en el dashboard:
 
 import api from "../services/api";
-import type { DoctorProfile, DoctorStats, TopConditions } from "../types/doctor";
+import type { DoctorInsights, DoctorProfile, DoctorStats, RecentActivity, TopConditions } from "../types/doctor";
 
 export async function getDoctorData(): Promise<DoctorProfile> {
 
@@ -16,6 +16,22 @@ export async function getDoctorStats (): Promise<DoctorStats> {
 
     const response = await api.get("/doctor/stats");
     
+    return response.data.data;
+}
+
+
+export async function getDoctorInsights(): Promise<DoctorInsights> {
+
+    const response = await api.get("/doctor/insights");
+
+    return response.data.data;
+}
+
+
+export async function getRecentActivity(): Promise<RecentActivity[]> {
+
+    const response = await api.get("/doctor/recent-activity");
+
     return response.data.data;
 }
 

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { getPatientById, getAllConsultations, patientMemory } from "@/services/patients.service";
-import { createConsultation } from "@/services/consultations.service";
+import { getPatientById, patientMemory } from "@/services/patients.service";
+import { createConsultation, getConsultationsPage } from "@/services/consultations.service";
+import { useCursorPages } from "@/hooks/useCursorPages";
+import { LoadMoreButton } from "@/components/common/LoadMoreButton";
 import { useDeletePatientMutation } from "@/hooks/usePatientMutation";
 import PatientChatWidget from "@/components/common/ChatPatientMessage";
 import { PatientInfoHeader } from "./PatientInfoHeader";
@@ -32,11 +34,14 @@ export default function PatientDetails() {
     enabled: Boolean(id),
   });
 
-  const { data: consultations, isLoading: consultationsLoading, error: consultationsError } = useQuery({
-    queryKey: ["consultations", patientId],
-    queryFn: () => getAllConsultations(patientId),
-    enabled: Boolean(id),
-  });
+  const {
+    items: consultations,
+    isLoading: consultationsLoading,
+    error: consultationsError,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useCursorPages(["consultations", patientId], (cursor) => getConsultationsPage({ patientId, cursor }));
 
   function handleDelete() {
     if (!patient) return;
@@ -99,6 +104,8 @@ export default function PatientDetails() {
         createError={createError}
         onCreateConsultation={handleCreateConsultation}
       />
+
+      <LoadMoreButton hasMore={hasNextPage} isLoading={isFetchingNextPage} onClick={() => fetchNextPage()} />
 
       {showDeleteModal && (
         <DeleteConfirmModal
