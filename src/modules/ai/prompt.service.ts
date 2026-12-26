@@ -48,18 +48,22 @@ export async function buildSummaryPrompt (patient_id: number, transcript: string
   const relevantChunks = await retrieveRelevantChunks(patient_id, transcript, 5);
 
   const chunksText = relevantChunks.map(chunk => chunk.text).join("\n\n");
-  
+
+  return formatSummaryPrompt(chunksText, transcript);
+}
+
+// kept apart from retrieval so evals can use the exact production prompt
+export function formatSummaryPrompt(previousContext: string, transcript: string): string {
 
   //mando al llm el contexto del paciente que saco del transcrip con dr y 
   // los chunks de consultas anteriores
   return `The following is context from previous consultations of this patient:
 
-  ${chunksText}
+  ${previousContext}
 
   Now analyze the following current consultation transcript and extract the clinical information:
 
   ${transcript}`;
-
 }
 
 

@@ -7,6 +7,7 @@ import { ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import { parseJsonArray } from "../../utils/json";
 import { getLLMProvider } from "./llm.factory";
 import type { PoolConnection } from "mysql2/promise";
+import type { LLMProvider } from "../../types/llm.types";
 import type { PatientMemoryRow, UpsertPatientMemoryDTO } from "../../types/patientMemory.types";
 
 function toPatientMemory(row: PatientMemoryRow): PatientMemory {
@@ -65,14 +66,22 @@ export async function buildUpdatedPatientMemory(
 ): Promise<PatientMemoryUpdate> {
 
     const currentMemory = await getCurrentMemory(patient_id);
+    const memory = await mergeMemory(currentMemory, new_summary);
+
+    return { memory, base: currentMemory };
+}
+
+export async function mergeMemory(
+    currentMemory: PatientMemory | null,
+    new_summary: ConsultationSummary,
+    provider: LLMProvider = getLLMProvider()
+): Promise<PatientMemory> {
 
     const userPrompt = buildMemoryPrompt(currentMemory, new_summary);
 
-    const updated = await getLLMProvider().generateJSON(userPrompt, MEMORY_SYSTEM_PROMPT, patientMemorySchema);
+    const updated = await provider.generateJSON(userPrompt, MEMORY_SYSTEM_PROMPT, patientMemorySchema);
 
-    const allergies = mergeAllergies(currentMemory?.allergies ?? [], updated.allergies);
-
-    return { memory: { ...updated, allergies }, base: currentMemory };
+    return { ...updated, allergies: mergeAllergies(currentMemory?.allergies ?? [], updated.allergies) };
 }
 
 export async function savePatientMemory(
