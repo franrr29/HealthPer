@@ -15,3 +15,6 @@ export const AUDIO_PRICES_PER_HOUR: Record<string, number> = {
 export const AI_USAGE_WINDOW_DAYS = 30;
 
 export const INPUT_LIMITS = { question: 1000, transcript: 60000, summary: 20000 };
+
+// ai requests allowed per day. the demo account is shared by every visitor, hence the global cap too
+export const AI_DAILY_QUOTA = { perDoctor: 100, global: 400 };

@@ -3,6 +3,7 @@
 import { authMiddle } from "../../middleware/auth.middleware";
 import { aiLimiter } from "../../middleware/raterLimiter";
 import { Router } from "express";
+import { aiQuota } from "../../middleware/aiQuota";
 import { createConsultation, getConsultation, getConsultations, getPatientConsultations, patchConsultation,
          transcribeConsultation, summarizeConsultationController, editSummaryController,
          signConsultationController, previewSignatureController, getSummaryJobController } from "./consultation.controller";
@@ -19,11 +20,11 @@ router.get("/consultations", authMiddle, getConsultations);
 router.get("/consultations/:id", authMiddle, getConsultation);
 router.get("/patients/:id/consultations", authMiddle, getPatientConsultations);
 router.patch("/consultations/:id", authMiddle, patchConsultation);
-router.post ("/consultations/:id/transcribe", authMiddle, aiLimiter, uploadAudio.single ("audio"), transcribeConsultation);
-router.post ("/consultations/:id/summarize", authMiddle, aiLimiter, summarizeConsultationController);
+router.post ("/consultations/:id/transcribe", authMiddle, aiLimiter, aiQuota, uploadAudio.single ("audio"), transcribeConsultation);
+router.post ("/consultations/:id/summarize", authMiddle, aiLimiter, aiQuota, summarizeConsultationController);
 router.get ("/consultations/:id/summarize/:jobId", authMiddle, getSummaryJobController);
 router.patch('/consultations/:id/summary',authMiddle, editSummaryController);
-router.post('/consultations/:id/sign/preview', authMiddle, aiLimiter, previewSignatureController);
+router.post('/consultations/:id/sign/preview', authMiddle, aiLimiter, aiQuota, previewSignatureController);
 router.post('/consultations/:id/sign', authMiddle, aiLimiter, signConsultationController);
 
 
