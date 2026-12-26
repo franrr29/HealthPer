@@ -159,9 +159,22 @@ async function main(): Promise<void> {
   const results: CaseResult[] = [];
   console.log(`Running ${CASES.length} cases on ${config.model}, judged by ${JUDGE.model}`);
 
+  let isUploaded = false;
+
   if (process.env.LANGSMITH_API_KEY) {
-    await runWithLangSmith(results);
-  } else {
+    try {
+      await runWithLangSmith(results);
+      isUploaded = true;
+    } catch (error) {
+      console.warn(`LangSmith unavailable, running locally: ${(error as Error).message}`);
+      // stops the sdk from tracing with credentials that were just rejected
+      process.env.LANGSMITH_TRACING = "false";
+    }
+  }
+
+  if (!isUploaded) {
+    results.length = 0;
+
     for (const testCase of CASES) {
       results.push(await grade(testCase, await generate(testCase)));
     }
@@ -175,10 +188,10 @@ async function main(): Promise<void> {
 
   const passed = results.filter((r) => r.failures.length === 0).length;
   console.log(`\n${passed}/${CASES.length} passed`);
-  process.exit(passed === CASES.length ? 0 : 1);
+  process.exitCode = passed === CASES.length ? 0 : 1;
 }
 
 main().catch((error) => {
   console.error(error);
-  process.exit(1);
+  process.exitCode = 1;
 });
