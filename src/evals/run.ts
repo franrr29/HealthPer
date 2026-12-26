@@ -196,6 +196,12 @@ async function main(): Promise<void> {
     console.log(`${result.failures.length === 0 ? "PASS" : "FAIL"}  ${result.id}${scores}`);
     result.failures.forEach((failure) => console.log(`      ${failure}`));
 
+    // a low grade on a passing case may point to something the rules do not cover
+    if (result.faithfulness !== null && result.faithfulness < 4) {
+      console.log(`      judge: ${result.reason}`);
+      console.log(`      answer: ${JSON.stringify(result.answer)}`);
+    }
+
     if (result.failures.length > 0 && result.answer !== undefined) {
       console.log(`      answer: ${JSON.stringify(result.answer)}`);
     }
