@@ -27,6 +27,24 @@ function toUpsertDTO(memory: PatientMemory): UpsertPatientMemoryDTO {
     };
 }
 
+const normalizeTerm = (term: string): string =>
+    term.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
+
+// allergies are cumulative: the llm can add one but must never be able to drop one
+export function mergeAllergies(current: string[], proposed: string[]): string[] {
+    const byTerm = new Map<string, string>();
+
+    for (const allergy of [...current, ...proposed]) {
+        const term = normalizeTerm(allergy);
+
+        if (term && !byTerm.has(term)) {
+            byTerm.set(term, allergy);
+        }
+    }
+
+    return [...byTerm.values()];
+}
+
 // calls the llm, so callers should run it outside any open transaction
 export async function buildUpdatedPatientMemory(
     patient_id: number,
@@ -38,7 +56,9 @@ export async function buildUpdatedPatientMemory(
 
     const userPrompt = buildMemoryPrompt(currentMemory, new_summary);
 
-    return getLLMProvider().generateJSON(userPrompt, MEMORY_SYSTEM_PROMPT, patientMemorySchema);
+    const updated = await getLLMProvider().generateJSON(userPrompt, MEMORY_SYSTEM_PROMPT, patientMemorySchema);
+
+    return { ...updated, allergies: mergeAllergies(currentMemory?.allergies ?? [], updated.allergies) };
 }
 
 export async function savePatientMemory(

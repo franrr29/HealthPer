@@ -2,6 +2,7 @@
 // Cubre formatPatientMemoryForPrompt en aislamiento, input -> output.
 
 import { formatPatientMemoryForPrompt } from "../modules/ai/prompt.service";
+import { mergeAllergies } from "../modules/ai/memory.service";
 
 describe("formatPatientMemoryForPrompt", () => {
 
@@ -55,4 +56,14 @@ describe("formatPatientMemoryForPrompt", () => {
         expect(result).toBeNull();
     });
 
+});
+
+
+describe("mergeAllergies", () => {
+
+    test("keeps a recorded allergy the llm dropped and ignores case and accent duplicates", () => {
+
+        expect(mergeAllergies(["Penicilina", "Latex"], ["látex", "Ibuprofeno"]))
+            .toEqual(["Penicilina", "Latex", "Ibuprofeno"]);
+    });
 });
