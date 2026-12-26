@@ -1,20 +1,16 @@
+import { auth } from "../../config/auth";
 import { ConflictError } from "../../errors";
-import bcrypt from "bcrypt";
 import { logger } from "../../config/logger";
 import * as authRepository from "./auth.repository";
 
-const SALT_ROUNDS = 12;
-
 async function registerDoc(name: string, email: string, password: string): Promise<{ insertId: number }> {
-  const existingDoctor = await authRepository.getByEmail(email);
-
-  if (existingDoctor) {
+  // the library answers a duplicate sign up with a fake success, so it is checked here
+  if (await authRepository.existsByEmail(email)) {
     throw new ConflictError("Doctor already exists");
   }
 
-  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-
-  const insertId = await authRepository.create({ name, email, password_hash: passwordHash });
+  const { user } = await auth.api.signUpEmail({ body: { name, email, password } });
+  const insertId = Number(user.id);
 
   logger.info(`Doctor registered successfully | Doctor ID: ${insertId}`);
 

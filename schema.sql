@@ -8,7 +8,13 @@ CREATE TABLE doctors (
 
   email         VARCHAR(120) UNIQUE NOT NULL, 
 
-  password_hash VARCHAR(255) NOT NULL, 
+  password_hash VARCHAR(255) NULL,
+
+  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+
+  image         VARCHAR(500),
+
+  updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, 
 
   specialty     VARCHAR(100), 
 
@@ -217,5 +223,46 @@ CREATE TABLE chat_sessions (
 
   INDEX idx_expires (expires_at) 
 
-); 
+);
 
+CREATE TABLE auth_sessions (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT NOT NULL,
+  token       VARCHAR(255) UNIQUE NOT NULL,
+  expires_at  TIMESTAMP(3) NOT NULL,
+  ip_address  VARCHAR(45),
+  user_agent  TEXT,
+  created_at  TIMESTAMP(3) NOT NULL,
+  updated_at  TIMESTAMP(3) NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES doctors(id) ON DELETE CASCADE,
+  INDEX idx_session_user (user_id)
+);
+
+CREATE TABLE auth_accounts (
+  id                        INT AUTO_INCREMENT PRIMARY KEY,
+  user_id                   INT NOT NULL,
+  account_id                VARCHAR(255) NOT NULL,
+  provider_id               VARCHAR(60) NOT NULL,
+  access_token              TEXT,
+  refresh_token             TEXT,
+  id_token                  TEXT,
+  access_token_expires_at   TIMESTAMP(3) NULL,
+  refresh_token_expires_at  TIMESTAMP(3) NULL,
+  scope                     TEXT,
+  password                  VARCHAR(255),
+  created_at                TIMESTAMP(3) NOT NULL,
+  updated_at                TIMESTAMP(3) NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES doctors(id) ON DELETE CASCADE,
+  INDEX idx_account_user (user_id),
+  UNIQUE KEY uq_provider_account (provider_id, account_id)
+);
+
+CREATE TABLE auth_verifications (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  identifier  VARCHAR(255) NOT NULL,
+  value       TEXT NOT NULL,
+  expires_at  TIMESTAMP(3) NOT NULL,
+  created_at  TIMESTAMP(3) NOT NULL,
+  updated_at  TIMESTAMP(3) NOT NULL,
+  INDEX idx_verification_identifier (identifier)
+);

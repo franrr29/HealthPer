@@ -27,8 +27,9 @@ export const serverSchema = z.object({
   
 
   // Seguridad
-  JWT_SECRET: z.string().min(32),
-  REFRESH_TOKEN_SECRET: z.string().min(32),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  // public url of this api, used for the google redirect and the email links
+  BETTER_AUTH_URL: z.string().url(),
   ALLOW_REGISTER: z.enum(["true", "false"]).transform((value) => value === "true"),
   ALLOW_DEMO: z.enum(["true", "false"]).transform((value) => value === "true"),
 

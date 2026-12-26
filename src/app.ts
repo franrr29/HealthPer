@@ -2,9 +2,9 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import cors from "cors";
-import "./config/passport";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./config/auth";
 import authRouter from "./modules/auth/auth.routes";
-import passport from "passport";
 import googleAuthRouter from "./modules/auth/auth.google.routes";
 import { errorHandler } from "./middleware/errorHandler";
 import { csrfProtection } from "./middleware/csrfProtection";
@@ -24,13 +24,18 @@ app.use(helmet());
 
 // Middlewares globales
 app.use (cookieParser());
+
+// the only library endpoints open to the browser: the rest goes through /auth
+const authHandler = toNodeHandler(auth);
+app.get("/api/auth/callback/google", authHandler);
+app.get("/api/auth/verify-email", authHandler);
+
 app.use(express.json());
 app.use(cors({
   origin: env.FRONTEND_URL,
   credentials: true
 }));
 app.use(csrfProtection);
-app.use(passport.initialize());
 
 // Health check
 app.get("/health", (req, res) => {

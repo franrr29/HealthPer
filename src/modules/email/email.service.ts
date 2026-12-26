@@ -1,11 +1,10 @@
 import { ExternalServiceError, ValidationError } from '../../errors';
 import { buildPatientEmailPrompt, PATIENT_EMAIL_SYSTEM_PROMPT } from '../ai/prompt.service';
 import { generateTextAnswer } from '../ai/llm.service';
-import { Resend } from 'resend';
+import { resend } from '../../config/resend';
 import { env } from '../../config/env';
 import { escapeHtml, sanitizeSummaryHtml } from '../../utils/escapeHtml';
 
-const resend = new Resend(env.RESEND_API_KEY);
 
 
 //funcion para generar el prompt para enviarle al llm y que genere el email para el paciente con el resumen de la consulta:

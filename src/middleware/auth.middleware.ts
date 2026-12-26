@@ -1,25 +1,26 @@
 import { RequestHandler } from "express";
-import { verifyAccessToken } from "../modules/auth/token.service";
+import { fromNodeHeaders } from "better-auth/node";
+import { auth } from "../config/auth";
+import { forwardCookies } from "../utils/forwardCookies";
 
-export const authMiddle: RequestHandler = (req, res, next) => {
+export const authMiddle: RequestHandler = async (req, res, next) => {
+  try {
+    const { headers, response } = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+      returnHeaders: true,
+    });
 
-    const token = req.cookies.accessToken;
+    // an active session gets its cookie renewed here
+    forwardCookies(res, headers);
 
-    if (!token) {
-        res.status(401).json({
-            success: false, message: "Access token not provided"
-        });
-        return;
+    if (!response) {
+      res.status(401).json({ success: false, message: "Not authenticated" });
+      return;
     }
 
-    try {
-        req.user = verifyAccessToken(token);
-
-        next();
-
-    } catch {
-        res.status(401).json({
-            success: false, message: "Invalid or expired token"
-        });
-    }
-}
+    req.user = { id: Number(response.user.id), email: response.user.email, role: String(response.user.role) };
+    next();
+  } catch (error) {
+    next(error);
+  }
+};

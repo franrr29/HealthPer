@@ -107,9 +107,15 @@ async function seed() {
 
     for (const doctor of doctores) {
       const [result] = await conexionDB.execute(
-        `INSERT INTO doctors (name, email, password_hash, specialty, role)
-         VALUES (?, ?, ?, ?, ?)`,
-        [doctor.name, doctor.email, doctor.password_hash, doctor.specialty, doctor.role]
+        `INSERT INTO doctors (name, email, specialty, role, email_verified)
+         VALUES (?, ?, ?, ?, TRUE)`,
+        [doctor.name, doctor.email, doctor.specialty, doctor.role]
+      )
+      const doctorId = (result as any).insertId
+      await conexionDB.execute(
+        `INSERT INTO auth_accounts (user_id, account_id, provider_id, password, created_at, updated_at)
+         VALUES (?, ?, 'credential', ?, NOW(3), NOW(3))`,
+        [doctorId, String(doctorId), doctor.password_hash]
       )
       doctorIds.push((result as any).insertId)
     }

@@ -53,12 +53,17 @@ async function seedDemo() {
     const passwordHash = await bcrypt.hash("demo123", 12);
 
     const [doctorResult] = await conexionDB.execute<any>(
-      `INSERT INTO doctors (name, email, password_hash, specialty, role)
-       VALUES (?, ?, ?, ?, ?)`,
-      ["Dr. Demo", DEMO_EMAIL, passwordHash, "General Medicine", "doctor"]
+      `INSERT INTO doctors (name, email, specialty, role, email_verified)
+       VALUES (?, ?, ?, ?, TRUE)`,
+      ["Dr. Demo", DEMO_EMAIL, "General Medicine", "doctor"]
     );
 
     const doctorId = doctorResult.insertId;
+    await conexionDB.execute(
+      `INSERT INTO auth_accounts (user_id, account_id, provider_id, password, created_at, updated_at)
+       VALUES (?, ?, 'credential', ?, NOW(3), NOW(3))`,
+      [doctorId, String(doctorId), passwordHash]
+    );
     logger.info(`doctor demo creado | id: ${doctorId}`);
 
     //crear pacientes demo

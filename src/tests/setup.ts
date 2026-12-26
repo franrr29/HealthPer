@@ -16,3 +16,10 @@ jest.mock("@google/genai", () => ({
     },
   })),
 }));
+
+// sign up sends a verification email: no test may reach resend
+jest.mock("resend", () => ({
+  Resend: jest.fn().mockImplementation(() => ({
+    emails: { send: jest.fn().mockResolvedValue({ error: null }) },
+  })),
+}));

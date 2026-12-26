@@ -1,82 +1,92 @@
-import bcrypt from "bcrypt";
+import { APIError } from "better-auth/api";
+import { auth } from "../../config/auth";
 import { logger } from "../../config/logger";
-import { NotFoundError, UnauthorizedError } from "../../errors";
-import * as authRepository from "./auth.repository";
-import * as doctorRepository from "../doctor/doctor.repository";
-import { signAccessToken, signRefreshToken, verifyRefreshToken } from "./token.service";
-import type { AuthenticatedDoctor, DoctorCredentials } from "../../types/doctor.types";
-import type { RefreshTokenPayload } from "../../types/auth.types";
+import { NotFoundError, UnauthorizedError, ValidationError } from "../../errors";
+import type { AuthenticatedDoctor } from "../../types/doctor.types";
 
-const DEMO_DOCTOR_EMAIL = "demo@demo.com";
-const INVALID_REFRESH_TOKEN_MESSAGE = "Invalid or expired refresh token";
-
-// same cost as real password hashes so a missing user takes as long as a wrong password
-const DUMMY_HASH = "$2b$12$5ZK2R/dYRjkJ4c5fHtnqG.SV1MoQnOqPSykI9MhljRxBJwomTFKKm";
-
-interface AuthResult {
+interface SessionResult {
   doctor: AuthenticatedDoctor;
-  token: string;
-  refreshToken: string;
+  // carries the session cookie that the controller forwards
+  headers: Headers;
 }
 
-function buildAuthResult(doctor: DoctorCredentials): AuthResult {
-  return {
-    doctor: { id: doctor.id, name: doctor.name, email: doctor.email, role: doctor.role },
-    token: signAccessToken({ id: doctor.id, email: doctor.email, role: doctor.role }),
-    refreshToken: signRefreshToken({ id: doctor.id }),
-  };
+interface LibraryUser {
+  id: string;
+  name: string;
+  email: string;
+  role?: unknown;
 }
 
-async function tryDemoService(): Promise<AuthResult> {
-  const doctor = await authRepository.getByEmail(DEMO_DOCTOR_EMAIL);
-
-  if (!doctor) {
-    throw new NotFoundError("Demo user not found");
-  }
-
-  logger.info(`Demo user logged successfully | Doctor ID: ${doctor.id}`);
-
-  return buildAuthResult(doctor);
+function toDoctor(user: LibraryUser): AuthenticatedDoctor {
+  return { id: Number(user.id), name: user.name, email: user.email, role: user.role === "admin" ? "admin" : "doctor" };
 }
 
-async function loginUser(email: string, password: string): Promise<AuthResult> {
-  const doctor = await authRepository.getByEmail(email);
-
-  if (!doctor) {
-    await bcrypt.compare(password, DUMMY_HASH);
-    throw new UnauthorizedError("Invalid credentials");
-  }
-
-  const isValidPassword = await bcrypt.compare(password, doctor.password_hash);
-
-  if (!isValidPassword) {
-    throw new UnauthorizedError("Invalid credentials");
-  }
-
-  logger.info(`Doctor logged successfully | Doctor ID: ${doctor.id}`);
-
-  return buildAuthResult(doctor);
-}
-
-// the refresh token only carries the id, so email and role are reloaded from the db
-async function refreshAccessToken(refreshToken: string): Promise<string> {
-  let payload: RefreshTokenPayload;
-
+export async function loginUser(email: string, password: string, requestHeaders: Headers): Promise<SessionResult> {
   try {
-    payload = verifyRefreshToken(refreshToken);
-  } catch {
-    // a jsonwebtoken failure means a bad token, not a server fault
-    throw new UnauthorizedError(INVALID_REFRESH_TOKEN_MESSAGE);
+    const { headers, response } = await auth.api.signInEmail({
+      body: { email, password },
+      headers: requestHeaders,
+      returnHeaders: true,
+    });
+    const doctor = toDoctor(response.user);
+
+    logger.info(`Doctor logged successfully | Doctor ID: ${doctor.id}`);
+
+    return { doctor, headers };
+  } catch (error) {
+    if (error instanceof APIError && error.statusCode === 401) {
+      throw new UnauthorizedError("Invalid credentials");
+    }
+    throw error;
   }
-
-  const doctor = await doctorRepository.getById(payload.id);
-
-  if (!doctor) {
-    throw new UnauthorizedError(INVALID_REFRESH_TOKEN_MESSAGE);
-  }
-
-  return signAccessToken({ id: doctor.id, email: doctor.email, role: doctor.role });
 }
 
-export { tryDemoService, refreshAccessToken };
-export default loginUser;
+export async function loginDemo(requestHeaders: Headers): Promise<SessionResult> {
+  try {
+    const { headers, response } = await auth.api.signInDemo({ headers: requestHeaders, returnHeaders: true });
+    const doctor = toDoctor(response.user);
+
+    logger.info(`Demo user logged successfully | Doctor ID: ${doctor.id}`);
+
+    return { doctor, headers };
+  } catch (error) {
+    if (error instanceof APIError && error.statusCode === 404) {
+      throw new NotFoundError("Demo user not found");
+    }
+    throw error;
+  }
+}
+
+export async function logoutSession(requestHeaders: Headers): Promise<Headers> {
+  const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
+
+  return headers;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await auth.api.requestPasswordReset({ body: { email } });
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  try {
+    await auth.api.resetPassword({ body: { token, newPassword } });
+  } catch (error) {
+    if (error instanceof APIError && error.statusCode === 400) {
+      throw new ValidationError("This reset link is invalid or has expired");
+    }
+    throw error;
+  }
+}
+
+export async function startGoogleSignIn(callbackURL: string, errorCallbackURL: string): Promise<{ url: string; headers: Headers }> {
+  const { headers, response } = await auth.api.signInSocial({
+    body: { provider: "google", callbackURL, errorCallbackURL, disableRedirect: true },
+    returnHeaders: true,
+  });
+
+  if (!response.url) {
+    throw new UnauthorizedError("Google sign in is not available");
+  }
+
+  return { url: response.url, headers };
+}

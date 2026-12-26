@@ -5,6 +5,8 @@ import { createTestDoctor, deleteTestDoctors, TEST_PASSWORD, TestDoctor } from "
 
 const cookieNames = (cookies: string[]) => cookies.map((cookie) => cookie.split("=")[0]);
 
+const SESSION_COOKIE = "healthper.session_token";
+
 describe("Auth API", () => {
 
     let doctor: TestDoctor;
@@ -62,7 +64,7 @@ describe("Auth API", () => {
 
     describe("POST /auth/login", () => {
 
-        test("sets httpOnly access and refresh cookies and no token in the body", async () => {
+        test("sets an httpOnly session cookie and no token in the body", async () => {
             const res = await request(app)
                 .post("/auth/login")
                 .set("X-Requested-With", "XMLHttpRequest")
@@ -70,13 +72,11 @@ describe("Auth API", () => {
 
             expect(res.status).toBe(200);
             expect(res.body.success).toBe(true);
-            expect(res.body.data.email).toBe(doctor.email);
-            expect(res.body.data.password_hash).toBeUndefined();
-            expect(res.body.data.token).toBeUndefined();
+            expect(res.body.data).toEqual({ id: doctor.id, name: expect.any(String), email: doctor.email, role: "doctor" });
 
             const cookies = res.headers["set-cookie"] as unknown as string[];
 
-            expect(cookieNames(cookies)).toEqual(expect.arrayContaining(["accessToken", "refreshToken"]));
+            expect(cookieNames(cookies)).toContain(SESSION_COOKIE);
             cookies.forEach((cookie) => expect(cookie).toContain("HttpOnly"));
         });
 
@@ -103,20 +103,19 @@ describe("Auth API", () => {
 
     describe("protected routes", () => {
 
-        test("401 without an access token cookie", async () => {
+        test("401 without a session cookie", async () => {
             const res = await request(app).get("/patients");
 
             expect(res.status).toBe(401);
-            expect(res.body).toEqual({ success: false, message: "Access token not provided" });
+            expect(res.body).toEqual({ success: false, message: "Not authenticated" });
         });
 
-        test("401 with an invalid access token cookie", async () => {
+        test("401 with an invented session cookie", async () => {
             const res = await request(app)
                 .get("/patients")
-                .set("Cookie", ["accessToken=tokenInventado123"]);
+                .set("Cookie", [`${SESSION_COOKIE}=tokenInventado123`]);
 
             expect(res.status).toBe(401);
-            expect(res.body).toEqual({ success: false, message: "Invalid or expired token" });
         });
 
         test("200 with the cookies of a logged in doctor", async () => {
@@ -127,47 +126,76 @@ describe("Auth API", () => {
         });
     });
 
-    describe("POST /auth/refresh", () => {
+    describe("POST /auth/logout", () => {
 
-        test("issues a new access token cookie from the refresh cookie", async () => {
-            const res = await doctor.agent.post("/auth/refresh");
-
-            expect(res.status).toBe(200);
-
-            const cookies = res.headers["set-cookie"] as unknown as string[];
-
-            expect(cookieNames(cookies)).toContain("accessToken");
-        });
-
-        test("401 without a refresh cookie", async () => {
-            const res = await request(app).post("/auth/refresh").set("X-Requested-With", "XMLHttpRequest");
-
-            expect(res.status).toBe(401);
-            expect(res.body).toEqual({ success: false, message: "Refresh token not provided" });
-        });
-
-        test("401 with an invalid refresh cookie", async () => {
-            const res = await request(app)
-                .post("/auth/refresh")
+        test("revokes the session so the old cookie stops working", async () => {
+            const login = await request(app)
+                .post("/auth/login")
                 .set("X-Requested-With", "XMLHttpRequest")
-                .set("Cookie", ["refreshToken=tokenInventado123"]);
+                .send({ email: doctor.email, password: doctor.password });
+            const cookies = login.headers["set-cookie"] as unknown as string[];
 
-            expect(res.status).toBe(401);
-            expect(res.body).toEqual({ success: false, message: "Invalid or expired refresh token" });
+            const logout = await request(app)
+                .post("/auth/logout")
+                .set("X-Requested-With", "XMLHttpRequest")
+                .set("Cookie", cookies);
+            const after = await request(app).get("/patients").set("Cookie", cookies);
+
+            expect(logout.status).toBe(200);
+            expect(after.status).toBe(401);
         });
     });
 
-    describe("POST /auth/logout", () => {
+    describe("password reset", () => {
 
-        test("clears both cookies", async () => {
-            const res = await request(app).post("/auth/logout").set("X-Requested-With", "XMLHttpRequest");
+        const post = (path: string, body: object) =>
+            request(app).post(path).set("X-Requested-With", "XMLHttpRequest").send(body);
 
-            expect(res.status).toBe(200);
+        test("answers the same for an unknown email", async () => {
+            const known = await post("/auth/forgot-password", { email: doctor.email });
+            const unknown = await post("/auth/forgot-password", { email: "noexiste.456@test.com" });
 
-            const cookies = res.headers["set-cookie"] as unknown as string[];
+            expect(known.status).toBe(200);
+            expect(unknown.body).toEqual(known.body);
+        });
 
-            expect(cookieNames(cookies)).toEqual(expect.arrayContaining(["accessToken", "refreshToken"]));
-            cookies.forEach((cookie) => expect(cookie).toMatch(/Expires=Thu, 01 Jan 1970/));
+        test("changes the password once and closes the open sessions", async () => {
+            const target = await createTestDoctor(app, "reset");
+            createdDoctorIds.push(target.id);
+
+            await post("/auth/forgot-password", { email: target.email });
+            const [rows] = await conexionDB.query<any[]>(
+                "SELECT identifier FROM auth_verifications WHERE value = ?", [String(target.id)]
+            );
+            const token = rows[0].identifier.replace("reset-password:", "");
+
+            const reset = await post("/auth/reset-password", { token, password: "newpassword123" });
+
+            expect(reset.status).toBe(200);
+            expect((await target.agent.get("/patients")).status).toBe(401);
+            expect((await post("/auth/login", { email: target.email, password: "newpassword123" })).status).toBe(200);
+            expect((await post("/auth/reset-password", { token, password: "otherpassword" })).status).toBe(400);
+        });
+    });
+
+    describe("google", () => {
+
+        test("redirects to google with a state cookie", async () => {
+            const res = await request(app).get("/auth/google");
+
+            expect(res.status).toBe(302);
+            expect(res.headers.location).toContain("accounts.google.com");
+            expect(res.headers.location).toContain(encodeURIComponent("/api/auth/callback/google"));
+            expect(res.headers["set-cookie"]).toBeDefined();
+        });
+
+        test("the library sign up endpoint is not exposed", async () => {
+            const res = await request(app)
+                .post("/api/auth/sign-up/email")
+                .set("X-Requested-With", "XMLHttpRequest")
+                .send({ name: "x", email: "x@test.com", password: "123456" });
+
+            expect(res.status).toBe(404);
         });
     });
 });

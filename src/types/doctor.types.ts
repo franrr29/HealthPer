@@ -69,16 +69,4 @@ export interface TopConditions {
   topAllergies: TopAllergy[];
 }
 
-export type DoctorCredentials = Pick<Doctor, "id" | "email" | "password_hash" | "name" | "role">;
-
-export type AuthenticatedDoctor = Omit<DoctorCredentials, "password_hash">;
-
-export interface CreateDoctorDTO {
-  name: string;
-  email: string;
-  password: string;
-}
-
-export type CreateDoctorRecord = Omit<CreateDoctorDTO, "password"> & {
-  password_hash: string;
-};
+export type AuthenticatedDoctor = Pick<Doctor, "id" | "email" | "name" | "role">;

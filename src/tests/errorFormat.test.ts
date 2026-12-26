@@ -25,8 +25,8 @@ describe("error response format", () => {
     const cases: [string, number, () => Promise<request.Response>][] = [
         ["unknown route", 404, () => request(app).get("/route-that-does-not-exist")],
         ["missing access token", 401, () => request(app).get("/patients")],
-        ["invalid access token", 401, () => request(app).get("/patients").set("Cookie", ["accessToken=invalid"])],
-        ["invalid refresh token", 401, () => request(app).post("/auth/refresh").set("X-Requested-With", "XMLHttpRequest").set("Cookie", ["refreshToken=invalid"])],
+        ["invalid access token", 401, () => request(app).get("/patients").set("Cookie", ["healthper.session_token=invalid"])],
+        ["invalid reset token", 400, () => request(app).post("/auth/reset-password").set("X-Requested-With", "XMLHttpRequest").send({ token: "invalid", password: "123456" })],
         ["wrong credentials", 401, () => request(app).post("/auth/login").set("X-Requested-With", "XMLHttpRequest").send({ email: "nadie@test.com", password: "123456" })],
         ["zod validation on register", 400, () => request(app).post("/auth/register").set("X-Requested-With", "XMLHttpRequest").send({ name: "" })],
         ["zod validation on patient", 400, () => doctor.agent.post("/patients").send({})],

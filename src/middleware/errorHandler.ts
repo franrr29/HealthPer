@@ -1,5 +1,4 @@
 import { ErrorRequestHandler } from "express";
-import { JsonWebTokenError } from "jsonwebtoken";
 import { ZodError } from "zod";
 import { logger } from "../config/logger";
 import { AppError, ExternalServiceError } from "../errors";
@@ -18,12 +17,6 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
             .join("; ");
 
         res.status(400).json({ success: false, message });
-        return;
-    }
-
-    // covers TokenExpiredError and NotBeforeError, which extend JsonWebTokenError
-    if (error instanceof JsonWebTokenError) {
-        res.status(401).json({ success: false, message: "Invalid or expired token" });
         return;
     }
 
