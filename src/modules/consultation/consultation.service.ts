@@ -186,7 +186,7 @@ export async function signConsultationService(
 
   // the slow external calls run first so no db connection or row lock is held while waiting on them;
   // if any of them fails nothing has been written and the consultation stays unsigned
-  const updatedMemory = await buildUpdatedPatientMemory(
+  const memoryUpdate = await buildUpdatedPatientMemory(
     consultation.patient_id,
     toConsultationSummary(summaryToUse)
   );
@@ -196,7 +196,7 @@ export async function signConsultationService(
     consultation_id,
     doctor_id,
     async (connection) => {
-      await savePatientMemory(consultation.patient_id, updatedMemory, connection);
+      await savePatientMemory(consultation.patient_id, memoryUpdate, connection);
 
       if (consultationIndex) {
         await saveConsultationIndex(consultation.patient_id, consultation_id, consultationIndex, connection);

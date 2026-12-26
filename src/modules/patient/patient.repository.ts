@@ -1,4 +1,4 @@
-import { ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { conexionDB } from "../../config/db";
 import { parseJsonArray } from "../../utils/json";
 import type {
@@ -43,6 +43,10 @@ export async function getByIdAndDoctorId(
   );
 
   return rows[0] ?? null;
+}
+
+export async function lockById(patientId: number, connection: PoolConnection): Promise<void> {
+  await connection.query("SELECT id FROM patients WHERE id = ? FOR UPDATE", [patientId]);
 }
 
 export async function create(

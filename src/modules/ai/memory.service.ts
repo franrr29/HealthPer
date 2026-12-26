@@ -1,5 +1,7 @@
 import { MEMORY_SYSTEM_PROMPT, buildMemoryPrompt } from "./memory.prompt";
 import * as memoryRepository from "./memory.repository";
+import * as patientRepository from "../patient/patient.repository";
+import { ConflictError } from "../../errors";
 import { patientMemorySchema, PatientMemory } from "../../schemas/schema.patientMemory";
 import { ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import { parseJsonArray } from "../../utils/json";
@@ -45,32 +47,52 @@ export function mergeAllergies(current: string[], proposed: string[]): string[] 
     return [...byTerm.values()];
 }
 
+export interface PatientMemoryUpdate {
+    memory: PatientMemory;
+    base: PatientMemory | null;
+}
+
+async function getCurrentMemory(patient_id: number, connection?: PoolConnection): Promise<PatientMemory | null> {
+    const row = await memoryRepository.getByPatientId(patient_id, connection);
+
+    return row ? toPatientMemory(row) : null;
+}
+
 // calls the llm, so callers should run it outside any open transaction
 export async function buildUpdatedPatientMemory(
     patient_id: number,
     new_summary: ConsultationSummary
-): Promise<PatientMemory> {
+): Promise<PatientMemoryUpdate> {
 
-    const existingRow = await memoryRepository.getByPatientId(patient_id);
-    const currentMemory = existingRow ? toPatientMemory(existingRow) : null;
+    const currentMemory = await getCurrentMemory(patient_id);
 
     const userPrompt = buildMemoryPrompt(currentMemory, new_summary);
 
     const updated = await getLLMProvider().generateJSON(userPrompt, MEMORY_SYSTEM_PROMPT, patientMemorySchema);
 
-    return { ...updated, allergies: mergeAllergies(currentMemory?.allergies ?? [], updated.allergies) };
+    const allergies = mergeAllergies(currentMemory?.allergies ?? [], updated.allergies);
+
+    return { memory: { ...updated, allergies }, base: currentMemory };
 }
 
 export async function savePatientMemory(
     patient_id: number,
-    memory: PatientMemory,
-    connection?: PoolConnection
+    { memory, base }: PatientMemoryUpdate,
+    connection: PoolConnection
 ): Promise<void> {
 
-    const existingRow = await memoryRepository.getByPatientId(patient_id, connection);
+    // the lock serializes signatures of the same patient, even before a memory row exists
+    await patientRepository.lockById(patient_id, connection);
+
+    const current = await getCurrentMemory(patient_id, connection);
+
+    if (JSON.stringify(current) !== JSON.stringify(base)) {
+        throw new ConflictError("Patient memory changed while signing, please sign again");
+    }
+
     const memoryData = toUpsertDTO(memory);
 
-    if (existingRow) {
+    if (current) {
         await memoryRepository.update(patient_id, memoryData, connection);
     } else {
         await memoryRepository.create(patient_id, memoryData, connection);

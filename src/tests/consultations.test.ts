@@ -5,7 +5,7 @@ import * as chunksRepository from "../modules/consultation/consultationChunks.re
 import { ExternalServiceError } from "../errors";
 import { createTestDoctor, deleteTestDoctors, TestDoctor } from "./helpers/auth.helper";
 import { EDITED_SUMMARY, SUMMARY, countRows, getConsultationRow, insertConsultation, insertPatient } from "./helpers/db.helper";
-import { mockChatCreate, mockCreateEmbeddings, resetAiMocks } from "./helpers/aiMocks";
+import { MEMORY, mockChatCreate, mockCreateEmbeddings, resetAiMocks } from "./helpers/aiMocks";
 
 jest.mock("openai", () => require("./helpers/aiMocks").createOpenAIMock());
 jest.mock("../modules/ai/embedding.service", () => require("./helpers/aiMocks").createEmbeddingServiceMock());
@@ -137,6 +137,26 @@ describe("POST /consultations/:id/sign", () => {
 
         expect(row.status).toBe("reviewed");
         expect(row.signed_at).toBeNull();
+    });
+
+    test("409 and stays unsigned when another signature changed the memory meanwhile", async () => {
+        const { patientId, consultationId } = await seedReviewedConsultation();
+
+        // stands in for a second signature committing while this one waits on the llm
+        mockChatCreate.mockImplementationOnce(async () => {
+            await conexionDB.query(
+                "INSERT INTO patient_memory (patient_id, allergies, master_summary) VALUES (?, ?, ?)",
+                [patientId, JSON.stringify(["Penicilina"]), "otra firma"]
+            );
+
+            return { choices: [{ message: { content: JSON.stringify(MEMORY) } }] };
+        });
+
+        const res = await doctor.agent.post(`/consultations/${consultationId}/sign`);
+
+        expect(res.status).toBe(409);
+        expect((await getConsultationRow(consultationId)).status).toBe("reviewed");
+        expect(await countRows("consultation_chunks", "consultation_id", consultationId)).toBe(0);
     });
 
     test("409 does not sign a consultation that is already signed", async () => {
