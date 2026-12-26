@@ -12,7 +12,7 @@ Core flow: record → pause → suggested questions → resume → finalize → 
 - **Frontend:** React 19 + Vite + TypeScript + Tailwind v4 + shadcn/ui + TanStack Query
 - **Database:** MySQL (raw SQL, no ORM — parameterized queries only)
 - **AI:** Groq Whisper (transcription) + LLM via Groq SDK (summaries/questions) + Gemini embeddings (RAG)
-- **Auth:** JWT + Google OAuth + Passport, httpOnly cookies, refresh tokens
+- **Auth:** Better Auth (email/password, Google, demo), revocable database sessions in httpOnly cookies. Only its Google callback and email verification endpoints are exposed; everything else goes through `/auth/*`
 
 ## Project Structure
 
@@ -25,7 +25,7 @@ src/
 ├── middleware/       # auth, errorHandler, multer
 ├── modules/
 │   ├── ai/          # chunking, embedding, indexing, llm, prompt, rag, whisper
-│   ├── auth/        # login, register, Google OAuth, refresh
+│   ├── auth/        # login, register, Google sign in, password reset
 │   ├── consultation/ # CRUD, transcription, summary, sign, rounds
 │   ├── doctor/      # profile, stats, dashboard
 │   ├── email/       # patient after-visit email
@@ -76,7 +76,7 @@ Every module must follow this structure. No exceptions.
 - **Single Responsibility:** one file, one reason to change. If a service is doing CRUD + AI + email, split it.
 - **Open/Closed:** new LLM providers, new email providers → add new implementations, don't modify existing ones.
 - **Dependency Inversion:** services depend on abstractions (interfaces/types), not on concrete SDK instances.
-- **DRY:** if you see the same logic in 3 places, extract it. JWT signing, cookie options, doctor_id extraction, JSON column parsing — each lives in exactly one place.
+- **DRY:** if you see the same logic in 3 places, extract it. auth configuration, cookie forwarding, doctor_id extraction, JSON column parsing — each lives in exactly one place.
 - **KISS:** no abstraction without a problem to solve. No wrapper classes just for the sake of wrapping. No comments explaining what the code already says.
 
 ### Naming Conventions
@@ -104,7 +104,7 @@ Every module must follow this structure. No exceptions.
 - **SQL:** parameterized queries only. Never concatenate user input into SQL strings.
 - **Validation:** every endpoint validates params, query, and body with Zod before reaching the service layer.
 - **Rate limiting:** required on auth routes and on any endpoint that calls external paid APIs (Groq, Gemini, Resend).
-- **Google OAuth password_hash:** accounts created via Google OAuth must store a real bcrypt hash of a random string (not a literal like "oauth_google"). This ensures bcrypt.compare takes constant time regardless of auth method.
+- **Credentials:** passwords are bcrypt hashes in `auth_accounts`. Accounts created through Google have no password.
 
 ## What NOT to Do
 

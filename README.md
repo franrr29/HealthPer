@@ -21,7 +21,7 @@ The core workflow follows a multi-step pipeline from live audio to the patient's
 
 - Signing a consultation locks it with a server-side timestamp and also updates two things in the same transaction: the transcript is chunked, embedded (Gemini) and indexed for retrieval, and the patient's long-term memory (chronic conditions, allergies, medications, recurring symptoms, master summary) is merged with the new summary through another LLM call. Both run inside the sign request today.
 - Doctors can ask free-text questions about a patient's history through a chat widget; answers are grounded in a hybrid RAG pipeline (cosine similarity + MySQL FULLTEXT, combined with Reciprocal Rank Fusion) over that patient's indexed consultations.
-- Auth supports email/password, Google OAuth, and the one-click demo login described above.
+- Auth supports email/password with password reset and email verification, Google sign in, and the one-click demo login described above.
 - The dashboard shows pending signatures, recent activity, and the doctor's most common chronic conditions/allergies across all patients.
 
 ## 🧱 Stack
@@ -29,7 +29,7 @@ The core workflow follows a multi-step pipeline from live audio to the patient's
 | Layer | Tech |
 |---|---|
 | **Frontend** | React 19, TypeScript, Vite, TanStack Query, React Router v7, Tailwind CSS v4, Radix UI / shadcn, Motion (Framer Motion), Axios |
-| **Backend** | Node.js, Express 5, TypeScript, Zod, JWT + httpOnly cookies, Passport (Google OAuth 2.0) |
+| **Backend** | Node.js, Express 5, TypeScript, Zod, Better Auth (database sessions, Google sign in) |
 | **AI / LLMs** | Groq (gpt-oss-120b with gpt-oss-20b as fallback for summaries/chat/suggested questions, Whisper large-v3 for transcription), Google Gemini (`gemini-embedding-001` for embeddings) |
 | **Database** | MySQL (`mysql2`) — hybrid retrieval via in-app cosine similarity + native MySQL FULLTEXT, no dedicated vector DB |
 | **Email** | Resend (transactional email with patient-friendly summaries) |
@@ -41,7 +41,7 @@ The core workflow follows a multi-step pipeline from live audio to the patient's
 
 The backend is organized into domain modules (`auth`, `patient`, `doctor`, `consultation`, `email`, `ai`) instead of flat layer folders — each module keeps its controller, service and routes together. `ai/` is the exception: it has no routes of its own, it's internal infrastructure consumed by `consultation` (summaries, indexing, suggested questions) and `patient` (RAG chat).
 
-**Auth flow:** JWT access token (15 min) + refresh token (7 days), both in httpOnly cookies (`sameSite=none` and `secure` in production, `lax` in development), with a required custom header on state-changing requests against CSRF. Login is email/password or Google OAuth via Passport; an axios interceptor on the frontend retries a request once against `/auth/refresh` on a 401 before logging the user out.
+**Auth flow:** Better Auth sessions stored in MySQL, sent in an httpOnly cookie (`sameSite=none` and `secure` in production, `lax` in development), with a required custom header on state-changing requests against CSRF. Sessions last 7 days, are extended while in use, and are revoked on sign out or password reset. The library is called from the `/auth/*` routes, so rate limits and feature flags apply to it.
 
 **RAG pipeline:** when a consultation is signed, its transcript is split into chunks, embedded with Gemini, and stored in MySQL. When a doctor asks a question, the pipeline ranks chunks by cosine similarity and by MySQL FULLTEXT independently, fuses both rankings with Reciprocal Rank Fusion, and feeds the top chunks into the LLM prompt.
 
@@ -53,7 +53,7 @@ The backend is organized into domain modules (`auth`, `patient`, `doctor`, `cons
 
 **`doctor_id` baked into every query, not just the auth middleware.** Every patient/consultation lookup joins or filters on `doctor_id` directly in the SQL, instead of trusting a resource ID from the URL and checking ownership afterward. This is what the IDOR test in `patients.test.ts` actually verifies — that a doctor can't reach another doctor's patient by guessing an ID.
 
-**JWT in httpOnly cookies instead of localStorage.** Keeps the token out of reach of XSS, at the cost of needing an explicit `/auth/refresh` endpoint and a client-side interceptor to retry once after a 401 — more moving parts than reading a token from `localStorage`, but it closes off a common attack vector for a lower-value tradeoff.
+**Database sessions instead of stateless JWTs.** A session can be revoked at once, at the cost of one lookup per authenticated request.
 
 **Patient memory is merged incrementally, not re-summarized from scratch.** Each signed consultation sends the previous `patient_memory` row plus the new summary to the LLM, which returns a merged version. This keeps the prompt (and the cost) roughly constant no matter how many consultations a patient accumulates, instead of growing with the full history every time.
 
@@ -98,6 +98,8 @@ mysql -u root -p -e "CREATE DATABASE healthper"
 mysql -u root -p healthper < schema.sql
 ```
 
+A database created before Better Auth needs `sql/001_better_auth.sql` run once instead. In Google Cloud Console, the authorized redirect URI is `<BETTER_AUTH_URL>/api/auth/callback/google`.
+
 Create a `.env` file at the project root with:
 
 ```
@@ -107,8 +109,8 @@ DB_PORT=
 DB_USER=
 DB_PASSWORD=
 DB_NAME=
-JWT_SECRET=
-REFRESH_TOKEN_SECRET=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:4000
 NODE_ENV=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
