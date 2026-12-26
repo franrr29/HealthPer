@@ -81,7 +81,7 @@ export const SUMMARY_CASES: SummaryCase[] = [
     id: "summary-suspended-drug",
     transcript: "Paciente: La metformina me cae mal, tengo náuseas. Doctor: La suspendemos. Empiece insulina NPH diez unidades a la noche y control en un mes.",
     expected: {
-      treatment: [["suspend", "discontinu"], ["insulina"], ["10", "diez"]],
+      treatment: [["suspend", "suspens", "discontinu"], ["insulina"], ["10", "diez"]],
       followUp: [["mes"]],
     },
   },
