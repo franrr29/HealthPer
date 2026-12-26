@@ -37,6 +37,9 @@ export const serverSchema = z.object({
   // Resend API Key
   RESEND_API_KEY: z.string().min(10),
 
+  // the resend.dev sender only delivers to the account owner; production needs a verified domain
+  EMAIL_FROM: z.string().min(3).default("HealthPer <onboarding@resend.dev>"),
+
 }).refine((data) => data.NODE_ENV !== "production" || Boolean(data.DB_CA_CERT), {
   message: "DB_CA_CERT is required in production",
   path: ["DB_CA_CERT"],

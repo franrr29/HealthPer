@@ -1,4 +1,4 @@
-import { ValidationError } from '../../errors';
+import { ExternalServiceError, ValidationError } from '../../errors';
 import { buildPatientEmailPrompt, PATIENT_EMAIL_SYSTEM_PROMPT } from '../ai/prompt.service';
 import { generateTextAnswer } from '../ai/llm.service';
 import { Resend } from 'resend';
@@ -35,12 +35,18 @@ export async function sendPatientEmail(patientEmail: string | null, patientName:
 
     const emailTemplate = buildEmailTemplate(patientName, doctorName, aprovedSummary);
 
-    await resend.emails.send({
-        from: 'HealthPer <onboarding@resend.dev>',
+    // resend reports failures in the result instead of throwing
+    const { error } = await resend.emails.send({
+        from: env.EMAIL_FROM,
         to: patientEmail,
         subject: `Summary of your consultation with ${doctorName}`,
         html: emailTemplate,
     });
+
+    if (error) {
+        // only the error code: resend messages can quote the recipient address
+        throw new ExternalServiceError(`Email could not be sent (${error.name})`, 'resend');
+    }
 }
 
 
