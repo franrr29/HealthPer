@@ -181,7 +181,7 @@ async function main(): Promise<void> {
   }
 
   for (const result of results) {
-    const scores = result.faithfulness === null ? "" : `  faithfulness ${result.faithfulness}/5  clarity ${result.clarity}/5`;
+    const scores = result.faithfulness === null ? `  (${result.reason})` : `  faithfulness ${result.faithfulness}/5  clarity ${result.clarity}/5`;
     console.log(`${result.failures.length === 0 ? "PASS" : "FAIL"}  ${result.id}${scores}`);
     result.failures.forEach((failure) => console.log(`      ${failure}`));
   }
