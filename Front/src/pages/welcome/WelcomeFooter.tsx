@@ -1,104 +1,37 @@
-export function WelcomeFooter() {
+import Reveal from "@/components/common/Reveal";
+const button = "inline-flex min-h-11 items-center rounded-lg px-4.5 text-sm font-bold";
+
+export default function WelcomeFooter() {
   return (
-    <footer className="relative bg-hp-clinic-ink px-6 py-16 sm:px-8 sm:py-20">
-      <div className="relative mx-auto max-w-[1360px]">
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_0.8fr_0.8fr] lg:gap-16">
-          {/* Brand & Clinical Context */}
-          <div className="max-w-[420px]">
-            <div className="flex items-center gap-3 text-base font-extrabold uppercase tracking-[0.08em] text-white">
-              <span className="relative inline-flex h-[26px] w-[26px] items-center justify-center rounded-lg bg-gradient-to-br from-hp-clinic to-hp-clinic-deep shadow-hp-sm">
-                <span className="text-sm font-bold leading-none text-white">✦</span>
-              </span>
-              Healthper<span className="text-hp-clinic-light">.ai</span>
-            </div>
+    <footer className="relative overflow-clip bg-hp-green-dark px-6 pb-5 pt-11 text-white">
+      <img src="/landing/consultation.jpg" alt="" loading="lazy" className="absolute -inset-4 h-[calc(100%+2rem)] w-[calc(100%+2rem)] max-w-none object-cover blur-[7px]" />
+      <div className="absolute inset-0 bg-hp-green-dark/80" />
+      <svg aria-hidden="true" viewBox="0 0 1200 80" preserveAspectRatio="none" className="absolute left-0 top-0 h-11 w-full">
+        <path
+          d="M0 40H430l18-14 16 28 22-50 24 66 18-30H760l18-14 16 28 22-50 24 66 18-30H1200"
+          fill="none"
+          stroke="#9FCBC1"
+          strokeWidth="2"
+          pathLength={100}
+          strokeDasharray={100}
+          className="animate-beat"
+        />
+      </svg>
 
-            <p className="mt-4 text-sm leading-relaxed text-white/70">
-              <strong className="font-semibold text-white">Consultation documentation</strong> for doctors: audio transcription, SOAP summaries, incremental patient memory and a chat over the clinical history. Portfolio project with a full-stack, tested architecture.
-            </p>
-
-            <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.14em] text-white/65">
-              HP-01 &middot; Clinical System Case Study by <strong className="font-bold text-white/70">Francisco Rodriguez</strong>
-            </p>
-          </div>
-
-          {/* Navigation Section */}
+      <Reveal className="relative mx-auto max-w-[1120px]">
+        <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-6 pt-3">
           <div>
-            <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-white">
-              <span className="text-hp-clinic-light">01.</span> Architecture
-            </p>
-            <div className="mt-5 flex flex-col gap-3.5 text-sm text-white/70">
-              <a href="#workflow" className="group inline-flex w-fit items-center gap-2 border-b border-transparent pb-0.5 transition-colors hover:border-hp-clinic-light/50 hover:text-hp-clinic-light">
-                <span className="font-mono text-xs text-hp-clinic-light/60">/</span> <strong className="font-medium">Workflow Engine</strong>
-              </a>
-              <a href="#stack" className="group inline-flex w-fit items-center gap-2 border-b border-transparent pb-0.5 transition-colors hover:border-hp-clinic-light/50 hover:text-hp-clinic-light">
-                <span className="font-mono text-xs text-hp-clinic-light/60">/</span> <strong className="font-medium">System Core</strong>
-              </a>
-              <a href="#decisions" className="group inline-flex w-fit items-center gap-2 border-b border-transparent pb-0.5 transition-colors hover:border-hp-clinic-light/50 hover:text-hp-clinic-light">
-                <span className="font-mono text-xs text-hp-clinic-light/60">/</span> <strong className="font-medium">Clinical Decisions</strong>
-              </a>
-              <a href="#metrics" className="group inline-flex w-fit items-center gap-2 border-b border-transparent pb-0.5 transition-colors hover:border-hp-clinic-light/50 hover:text-hp-clinic-light">
-                <span className="font-mono text-xs text-hp-clinic-light/60">/</span> <strong className="font-medium">Performance Benchmarks</strong>
-              </a>
-            </div>
+            <p className="text-[13px] text-hp-mint">Designed and built by</p>
+            <p className="text-[28px] leading-tight">Francisco Rodriguez</p>
+            <p className="text-sm text-hp-mint-light">Full-stack developer focused on AI</p>
           </div>
-
-          {/* External Links Section */}
-          <div>
-            <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-white">
-              <span className="text-hp-clinic-light">02.</span> Resources
-            </p>
-            <div className="mt-5 flex flex-col gap-3.5 text-sm text-white/70">
-              <a
-                href="https://healthper.online"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex w-fit items-center gap-2 border-b border-transparent pb-0.5 transition-colors hover:border-hp-clinic-light/50 hover:text-hp-clinic-light"
-              >
-                <span className="font-mono text-xs text-hp-clinic-light/60">&rarr;</span> <strong className="font-medium">Live Application</strong>
-              </a>
-              <a
-                href="https://github.com/franrr29/HealthPer"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex w-fit items-center gap-2 border-b border-transparent pb-0.5 transition-colors hover:border-hp-clinic-light/50 hover:text-hp-clinic-light"
-              >
-                <span className="font-mono text-xs text-hp-clinic-light/60">&rarr;</span> <strong className="font-medium">Source Repository</strong>
-              </a>
-              <a
-                href="https://github.com/franrr29"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex w-fit items-center gap-2 border-b border-transparent pb-0.5 transition-colors hover:border-hp-clinic-light/50 hover:text-hp-clinic-light"
-              >
-                <span className="font-mono text-xs text-hp-clinic-light/60">&rarr;</span> <strong className="font-medium">GitHub Profile</strong>
-              </a>
-              <a
-                href="https://www.linkedin.com/in/franrod-dev/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex w-fit items-center gap-2 border-b border-transparent pb-0.5 transition-colors hover:border-hp-clinic-light/50 hover:text-hp-clinic-light"
-              >
-                <span className="font-mono text-xs text-hp-clinic-light/60">&rarr;</span> <strong className="font-medium">LinkedIn Network</strong>
-              </a>
-            </div>
+          <div className="flex flex-wrap gap-3">
+            <a href="https://franrodev.online" className={`${button} bg-white text-hp-green-dark`}>franrodev.online ↗</a>
+            <a href="https://github.com/franrr29" className={`${button} border border-hp-mint text-white`}>GitHub ↗</a>
           </div>
         </div>
-
-        {/* Bottom Bar */}
-        <div className="mt-16 flex flex-col-reverse items-start gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/65">
-            &copy; 2026 Healthper Systems. <strong className="font-bold text-white/70">All clinical rights reserved.</strong>
-          </span>
-
-          <a
-            href="#top"
-            className="group inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-white/65 transition-colors hover:text-hp-clinic-light"
-          >
-            <span>Back to top</span>
-            <span className="font-bold transition-transform group-hover:-translate-y-0.5">&uarr;</span>
-          </a>
-        </div>
-      </div>
+        <p className="mt-5 border-t border-[#2C534E] pt-4 text-xs text-[#C3D6D1]">Portfolio project, not a certified medical product</p>
+      </Reveal>
     </footer>
   );
 }

@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import type { DoctorHeaderProps } from "../../types/doctor";
 
 function getGreeting(date = new Date()) {
@@ -7,42 +8,34 @@ function getGreeting(date = new Date()) {
   return "Good evening";
 }
 
-// muestra datos del doctor de la demo
-export function DoctorHeader({ doctorData }: DoctorHeaderProps) {
-  return (
-    <div className="neu-card rounded-2xl bg-card border border-border p-5">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <img
-            src="/doctor.png"
-            alt=""
-            width={56}
-            height={56}
-            className="h-14 w-14 rounded-full object-cover shrink-0 border border-border"
-          />
-          <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">{getGreeting()},</p>
-            <h1 className="text-xl font-extrabold tracking-tight text-foreground [text-wrap:balance]">
-              {doctorData?.name}
-            </h1>
-            {doctorData?.specialty && (
-              <p className="mt-0.5 text-sm font-medium text-wc-blue">{doctorData.specialty}</p>
-            )}
-          </div>
-        </div>
+function getPendingMessage(count: number) {
+  if (count === 0) return "Every note is signed. You are all caught up.";
+  if (count === 1) return "One note is waiting for your signature.";
+  return `${count} notes are waiting for your signature.`;
+}
 
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          {doctorData?.license && (
-            <span className="px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs font-medium">
-              Reg: {doctorData.license}
-            </span>
-          )}
-          {doctorData?.facility && (
-            <span className="px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs font-medium">
-              {doctorData.facility}
-            </span>
-          )}
-        </div>
+export function DoctorHeader({ doctorData, pendingCount = 0 }: DoctorHeaderProps) {
+  const details = [doctorData?.specialty, doctorData?.license && `Reg: ${doctorData.license}`, doctorData?.facility].filter(Boolean);
+
+  return (
+    <div className="relative overflow-hidden rounded-xl bg-hp-green-dark px-6 py-8 text-white sm:px-8">
+      <img src="/landing/stethoscope-blue.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
+      <div className="relative">
+        <p className="text-sm font-bold text-hp-mint">{details.join(" · ")}</p>
+        <h1 className="mt-2 text-3xl font-bold leading-tight tracking-[-0.03em] sm:text-[40px]">
+          {getGreeting()}, {doctorData?.name}.
+        </h1>
+        <p className="mt-2 text-lg text-hp-mint-light">{getPendingMessage(pendingCount)}</p>
+
+        {pendingCount > 0 && (
+          <a
+            href="#pending-signatures"
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-hp-green-dark hover:bg-hp-mint-light"
+          >
+            Review and sign
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </a>
+        )}
       </div>
     </div>
   );

@@ -1,9 +1,10 @@
 import "dotenv/config";
 import { createHash } from "crypto";
+import { writeFileSync } from "fs";
 import { z } from "zod";
 import { Client } from "langsmith";
 import { evaluate } from "langsmith/evaluation";
-import { EVAL_DATASET_PREFIX, EVAL_PAUSE_MS, JUDGE } from "../config/evals.config";
+import { EVAL_DATASET_PREFIX, EVAL_PAUSE_MS, EVAL_REPORT_PATH, JUDGE } from "../config/evals.config";
 import { LLM_FALLBACK, LLM_LAST_RESORT, LLM_PRIMARY, RETRY } from "../config/llm.config";
 import { GroqLLMProvider } from "../modules/ai/providers/groqLLM.provider";
 import { GeminiLLMProvider } from "../modules/ai/providers/geminiLLM.provider";
@@ -208,6 +209,19 @@ async function main(): Promise<void> {
 
   const passed = results.filter((r) => r.failures.length === 0).length;
   console.log(`\n${passed}/${CASES.length} passed`);
+  // a partial run would misrepresent the suite
+  if (!only) {
+    const cases = results.map(({ id, failures, faithfulness, clarity }) => ({
+      id,
+      feature: CASES.find((c) => c.id === id)?.feature,
+      passed: failures.length === 0,
+      faithfulness,
+      clarity,
+    }));
+
+    writeFileSync(EVAL_REPORT_PATH, JSON.stringify({ ranAt: new Date().toISOString(), model: config.model, judge: JUDGE.model, cases }, null, 2));
+  }
+
   process.exitCode = passed === CASES.length ? 0 : 1;
 }
 

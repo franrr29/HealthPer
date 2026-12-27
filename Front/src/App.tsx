@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom"
 import Login from "@/pages/auth/Login"
+import ForgotPassword from "@/pages/auth/ForgotPassword"
+import ResetPassword from "@/pages/auth/ResetPassword"
 import Dashboard from "@/pages/dashboard/Dashboard"
 import ProtectedRoute from "@/components/auth/ProtectedRoute"
 import AuthProvider from "./context/AuthContext"
@@ -8,6 +10,9 @@ import AppLayout from "@/layouts/AppLayout"
 import Patients from "@/pages/patients/Patients"
 import Consultations from "@/pages/consultations/Consultations"
 import Settings from "@/pages/settings/Settings"
+import Agenda from "@/pages/agenda/Agenda"
+import FollowUps from "@/pages/followups/FollowUps"
+import Quality from "@/pages/quality/Quality"
 import PatientDetails from "@/pages/patients/PatientDetails"
 import { CreatePatient } from "@/pages/patients/CreatePatient"
 import { EditPatient } from "@/pages/patients/EditPatient"
@@ -29,6 +34,8 @@ export default function App() {
           {/* rutas publicas */}
           <Route path="/" element={<Welcome />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
 
           {/* rutas protegidas: necesitan sesion */}
@@ -38,6 +45,9 @@ export default function App() {
               <Route path="/patients" element={<Patients />} />
               <Route path="/consultations" element={<Consultations />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/schedule" element={<Agenda />} />
+              <Route path="/follow-ups" element={<FollowUps />} />
+              <Route path="/ai-quality" element={<Quality />} />
               <Route path="/patients/:patientId/consultations/:consultationId" element={<ConsultationFlow />} />
               <Route path="/patients/new" element={<CreatePatient />} />
               <Route path="/patients/:id/edit" element={<EditPatient />} />

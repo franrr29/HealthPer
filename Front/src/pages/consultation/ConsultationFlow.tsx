@@ -6,9 +6,10 @@ import axios from "axios";
 import type { SignPreview } from "@/types/consultation";
 import { useQuery } from "@tanstack/react-query";
 import PatientChatWidget from "@/components/common/ChatPatientMessage";
-import { Pause, Sparkles } from "lucide-react";
+import { Pause } from "lucide-react";
 import useConsultationRounds from "./useConsultationRounds";
-import PatientMemoryPanel from "./PatientMemoryPanel";
+import PatientMemory from "@/components/common/PatientMemory";
+import Reveal from "@/components/common/Reveal";
 import RecordingStep from "./RecordingStep";
 import TranscriptionStep from "./TranscriptionStep";
 import SummaryAndSignatureStep from "./SummaryAndSignatureStep";
@@ -50,7 +51,7 @@ export default function ConsultationFlow() {
       setSummary(JSON.stringify(data, null, 2));
     } catch (err) {
       console.error("Error summarizing consultation:", err);
-      setSummaryError("Error summarizing consultation");
+      setSummaryError("We could not write the draft");
     } finally {
       setLoadingSummary(false);
     }
@@ -85,73 +86,70 @@ export default function ConsultationFlow() {
       const isStale = axios.isAxiosError(err) && err.response?.status === 409;
 
       if (isStale) setPreview(null);
-      setSignError(isStale ? err.response?.data?.message : "Error signing consultation");
+      setSignError(isStale ? err.response?.data?.message : "We could not sign the note");
       setSigning(false);
     }
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 transition-all duration-300 ease-in-out">
+    <div className="mx-auto max-w-3xl space-y-6 pb-8">
+      <Link to={`/patients/${patientId}`} className="back-link">← Back to patient</Link>
 
-      <Link
-        to={`/patients/${patientId}`}
-        className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1.5"
-      >
-        <span>←</span> Back to patient
-      </Link>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <h1 className="font-feature text-2xl font-semibold tracking-tight text-foreground">Clinical Consultation</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">Today's visit</h1>
         {roundPhase === 'analyzing' && (
-          <span className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-500 border border-slate-600/60 text-white font-mono text-[10px] font-extrabold uppercase tracking-widest">
+          <span className="flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs font-bold text-hp-ink-2">
             <Pause className="h-3 w-3" />
             Paused
           </span>
         )}
         {roundPhase === 'reviewing' && (
-          <span className="flex items-center gap-2 px-3 py-1 rounded-full bg-navy-elevated border border-navy-elevated/60 text-white font-mono text-[10px] font-extrabold uppercase tracking-widest">
-            <Sparkles className="h-3 w-3" />
-            Questions Ready
-          </span>
+          <span className="rounded-full bg-[#BFE3D6] px-3 py-1 text-xs font-bold text-hp-green-dark">Questions ready</span>
         )}
       </div>
 
-      {memory && <PatientMemoryPanel memory={memory} />}
+      {memory && <PatientMemory memory={memory} />}
 
-      <RecordingStep
-        roundPhase={roundPhase}
-        previousQuestions={previousQuestions}
-        suggestedQuestions={suggestedQuestions}
-        roundError={roundError}
-        error={error}
-        onStartRound={startRound}
-        onStopRound={stopRound}
-        onFinalizeRound={finalizeRound}
-      />
+      <Reveal>
+        <RecordingStep
+          roundPhase={roundPhase}
+          previousQuestions={previousQuestions}
+          suggestedQuestions={suggestedQuestions}
+          roundError={roundError}
+          error={error}
+          onStartRound={startRound}
+          onStopRound={stopRound}
+          onFinalizeRound={finalizeRound}
+        />
+      </Reveal>
 
       {roundPhase === 'done' && fullTranscript && (
-        <TranscriptionStep
-          fullTranscript={fullTranscript}
-          summary={summary}
-          loadingSummary={loadingSummary}
-          summaryError={summaryError}
-          onRetrySummarize={retrySummarize}
-        />
+        <Reveal>
+          <TranscriptionStep
+            fullTranscript={fullTranscript}
+            summary={summary}
+            loadingSummary={loadingSummary}
+            summaryError={summaryError}
+            onRetrySummarize={retrySummarize}
+          />
+        </Reveal>
       )}
 
       {summary && (
-        <SummaryAndSignatureStep
-          consultationId={consultationIdNumber}
-          patientId={patientIdNumber}
-          summary={summary}
-          signing={signing}
-          signSuccess={signSuccess}
-          signError={signError}
-          preview={preview}
-          onReview={handleReviewChanges}
-          onSign={handleSignConsultation}
-          onCancel={() => setPreview(null)}
-        />
+        <Reveal>
+          <SummaryAndSignatureStep
+            consultationId={consultationIdNumber}
+            patientId={patientIdNumber}
+            summary={summary}
+            signing={signing}
+            signSuccess={signSuccess}
+            signError={signError}
+            preview={preview}
+            onReview={handleReviewChanges}
+            onSign={handleSignConsultation}
+            onCancel={() => setPreview(null)}
+          />
+        </Reveal>
       )}
 
       <PatientChatWidget patientId={patientIdNumber} />

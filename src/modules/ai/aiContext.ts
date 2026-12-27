@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "async_hooks";
 import { traceRun } from "./tracing";
 
-export type AiOperation = "summary" | "memory" | "questions" | "chat" | "email" | "transcription" | "indexing";
+export type AiOperation = "summary" | "memory" | "questions" | "chat" | "email" | "transcription" | "indexing" | "brief";
 
 interface AiContext {
   operation: AiOperation;

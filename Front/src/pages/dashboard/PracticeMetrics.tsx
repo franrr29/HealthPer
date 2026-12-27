@@ -1,4 +1,5 @@
 import type { DoctorInsights } from "@/types/doctor";
+import { Panel } from "./Panel";
 
 function formatHours(hours: number | null | undefined) {
   if (hours === null || hours === undefined) return "—";
@@ -11,28 +12,27 @@ export function PracticeMetrics({ insights }: { insights?: DoctorInsights }) {
   const rate = insights?.editedSummaryRate;
 
   const metrics = [
-    { label: "Average time to sign", value: formatHours(insights?.avgHoursToSign), hint: "From consultation to signature" },
+    { label: "Time to sign", value: formatHours(insights?.avgHoursToSign), hint: "Average from the visit to your signature" },
     {
-      label: "Summaries you corrected",
+      label: "Drafts you corrected",
       value: rate === null || rate === undefined ? "—" : `${Math.round(rate * 100)}%`,
-      hint: "Signed consultations where you edited the AI draft",
+      hint: "Signed notes where you changed the draft",
     },
   ];
 
   return (
-    <section id="practice-metrics">
-      <h2 className="mb-3 text-lg font-semibold text-foreground">Signing and AI accuracy</h2>
-      <dl className="neu-card divide-y divide-border/70 rounded-2xl border border-border bg-card px-6">
+    <Panel id="practice-metrics" title="Signing and drafts">
+      <dl className="flex h-full flex-col divide-y divide-hp-line">
         {metrics.map((metric) => (
-          <div key={metric.label} className="flex items-center justify-between gap-4 py-4">
+          <div key={metric.label} className="flex flex-1 items-center justify-between gap-4 px-5 py-4">
             <dt>
-              <span className="block text-sm font-medium text-foreground">{metric.label}</span>
-              <span className="block text-xs text-muted-foreground">{metric.hint}</span>
+              <span className="block font-bold">{metric.label}</span>
+              <span className="block text-[13px] text-hp-ink-3">{metric.hint}</span>
             </dt>
-            <dd className="text-xl font-semibold text-wc-blue tabular-nums">{metric.value}</dd>
+            <dd className="shrink-0 text-[32px] leading-none text-hp-green tabular-nums">{metric.value}</dd>
           </div>
         ))}
       </dl>
-    </section>
+    </Panel>
   );
 }

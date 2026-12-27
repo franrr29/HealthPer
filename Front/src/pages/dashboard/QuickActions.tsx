@@ -28,7 +28,7 @@ export function QuickActions() {
       navigate(`/patients/${patientId}/consultations/${consultation.id}`);
     } catch (error) {
       console.error("Error creating consultation:", error);
-      setCreateError("Could not start the consultation.");
+      setCreateError("Could not start the visit.");
     }
   }
 
@@ -37,18 +37,18 @@ export function QuickActions() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="relative flex-1">
           <span className="sr-only">Find a patient</span>
-          <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-hp-ink-3" />
           <input
             type="search"
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            placeholder="Find a patient to start a consultation"
-            className="w-full rounded-full border border-border bg-card py-2.5 pl-11 pr-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wc-blue"
+            placeholder="Search a patient to start a visit"
+            className="min-h-12 w-full rounded-full border border-[#CFDAD7] bg-white pl-11 pr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hp-green"
           />
         </label>
         <Link
           to="/patients/new"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-wc-blue px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-wc-blue/90"
+          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-hp-green px-6 font-semibold text-white hover:bg-hp-green-dark"
         >
           <UserPlus aria-hidden="true" className="h-4 w-4" />
           New patient
@@ -56,19 +56,19 @@ export function QuickActions() {
       </div>
 
       {search && data && (
-        <ul className="neu-card divide-y divide-border/70 overflow-hidden rounded-2xl border border-border bg-card">
-          {data.items.length === 0 && <li className="px-5 py-3 text-sm text-muted-foreground">No patients match.</li>}
+        <ul className="divide-y divide-hp-line overflow-hidden rounded-[10px] border border-[#D9D5C8] bg-white">
+          {data.items.length === 0 && <li className="px-5 py-3 text-sm text-hp-ink-2">No patient matches that name.</li>}
           {data.items.map((patient) => (
             <li key={patient.id} className="flex items-center justify-between gap-3 px-5 py-3">
-              <Link to={`/patients/${patient.id}`} className="truncate text-sm font-semibold text-foreground hover:underline">
+              <Link to={`/patients/${patient.id}`} className="truncate font-bold hover:underline">
                 {patient.name}
               </Link>
               <button
                 type="button"
                 onClick={() => startConsultation(patient.id)}
-                className="shrink-0 rounded-full border border-wc-blue px-4 py-1.5 text-xs font-semibold text-wc-blue transition-colors hover:bg-wc-blue/10"
+                className="shrink-0 rounded-full border border-hp-green px-4 py-1.5 text-sm font-semibold text-hp-green hover:bg-[#E4EFEC]"
               >
-                New consultation
+                Start visit
               </button>
             </li>
           ))}

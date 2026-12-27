@@ -15,48 +15,33 @@ export default function TranscriptionStep({
 }: TranscriptionStepProps) {
 
   return (
-    <div className="neu-card rounded-2xl bg-card p-5 border border-border/80 space-y-4 transition-all duration-200">
-      <div className="flex items-center justify-between border-b border-border/80 pb-3">
-        <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-foreground">
-          2. Audio Transcription
-        </h3>
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Step 2 of 3</span>
+    <div className="card space-y-4 p-5">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-hp-green font-bold text-white">2</span>
+        <h2 className="section-title">What was said</h2>
       </div>
 
-      <div className="bg-muted/60 rounded-lg p-4 border border-border/60 text-xs text-foreground leading-relaxed italic">
-        "{fullTranscript.trim()}"
-      </div>
+      <p className="rounded-[10px] bg-hp-paper p-4 text-sm leading-relaxed">"{fullTranscript.trim()}"</p>
 
-      <div className="flex flex-col gap-3">
-        {!loadingSummary && !summary && (
-          <button
-            disabled={loadingSummary}
-            onClick={onRetrySummarize}
-            className="neu-card self-start bg-primary hover:bg-navy-elevated text-white rounded-md px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 disabled:opacity-40"
-          >
-            Generate summary
-          </button>
-        )}
+      {!loadingSummary && !summary && (
+        <button disabled={loadingSummary} onClick={onRetrySummarize} className="btn-primary">
+          Draft the note
+        </button>
+      )}
 
-        {loadingSummary && (
-          <div className="flex items-center gap-2.5 text-xs text-navy-elevated bg-muted p-3 rounded-lg border border-accent animate-pulse">
-            <span className="w-3.5 h-3.5 rounded-full border-2 border-navy-elevated border-t-transparent animate-spin" />
-            Processing clinical summary...
-          </div>
-        )}
+      {loadingSummary && (
+        <div className="loading-box">
+          <span className="spinner" />
+          Drafting your note...
+        </div>
+      )}
 
-        {summaryError && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3">
-            <p className="text-xs text-rose-700">{summaryError}</p>
-            <button
-              onClick={onRetrySummarize}
-              className="text-xs font-bold text-rose-700 underline underline-offset-2 hover:text-rose-900 transition-colors shrink-0"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-      </div>
+      {summaryError && (
+        <div className="alert-error flex items-center justify-between gap-3">
+          <p>{summaryError}</p>
+          <button onClick={onRetrySummarize} className="shrink-0 font-bold underline">Retry</button>
+        </div>
+      )}
     </div>
   );
 }

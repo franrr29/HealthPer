@@ -14,6 +14,8 @@ import doctorRouter from "./modules/doctor/doctor.routes";
 import { env } from "./config/env";
 import emailRouter from "./modules/email/email.routes";
 import suggestedQuestionsRouter from "./modules/questions/suggestedQuestions.routes";
+import followUpRouter from "./modules/followUp/followUp.routes";
+import appointmentRouter from "./modules/appointment/appointment.routes";
 
 
 const app = express();
@@ -50,6 +52,8 @@ app.use("/auth", googleAuthRouter);
 app.use("/patients", patientRouter);
 app.use("/", consultationRouter);
 app.use("/doctor", doctorRouter);
+app.use("/follow-ups", followUpRouter);
+app.use("/appointments", appointmentRouter);
 app.use("/", emailRouter);
 app.use("/consultations", suggestedQuestionsRouter);
 

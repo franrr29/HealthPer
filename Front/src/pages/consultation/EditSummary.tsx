@@ -4,8 +4,6 @@ import type { EditSummaryProps } from "@/types/editSummary";
 import type { SummaryFields } from "@/types/editSummary";
 import { parseSummary, serializeSummary } from "@/utils/summary";
 
-const inputClass = "neu-inset w-full mt-1.5 px-3 py-2 text-sm bg-card/70 rounded-lg border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all disabled:opacity-50";
-const labelClass = "font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground select-none";
 
 export default function EditSummary({ consultationId, summary }: EditSummaryProps) {
 
@@ -16,7 +14,6 @@ export default function EditSummary({ consultationId, summary }: EditSummaryProp
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
 
-    // actualizar campos si cambia el prop
     useEffect(() => {
         setFields(parseSummary(summary));
     }, [summary]);
@@ -39,7 +36,7 @@ export default function EditSummary({ consultationId, summary }: EditSummaryProp
             })
             .catch((err) => {
                 console.error("Error saving edited summary:", err);
-                setError("Error saving edited summary");
+                setError("We could not save your changes");
                 setFields(parsedFromProp);
             })
             .finally(() => {
@@ -47,9 +44,8 @@ export default function EditSummary({ consultationId, summary }: EditSummaryProp
             });
     }
 
-    // manejar error de parseo
     if (!fields) {
-        return <p className="font-mono text-xs uppercase tracking-wider text-destructive">Could not read the summary.</p>;
+        return <p className="alert-error">We could not read the draft.</p>;
     }
 
     const isUnchanged = serializeSummary(fields) === serializeSummary(parsedFromProp!);
@@ -57,72 +53,72 @@ export default function EditSummary({ consultationId, summary }: EditSummaryProp
     return (
         <div className="flex flex-col gap-5">
             <div>
-                <label className={labelClass}>Chief complaint</label>
+                <label className="field-label">Chief complaint</label>
                 <input
                     type="text"
                     value={fields.chief_complaint}
                     disabled={saving}
                     onChange={(e) => updateField("chief_complaint", e.target.value)}
-                    className={inputClass}
+                    className="field"
                 />
             </div>
 
             <div>
-                <label className={labelClass}>Symptoms</label>
+                <label className="field-label">Symptoms</label>
                 <input
                     type="text"
                     value={fields.symptoms}
                     disabled={saving}
                     placeholder="Separated by commas"
                     onChange={(e) => updateField("symptoms", e.target.value)}
-                    className={inputClass}
+                    className="field"
                 />
             </div>
 
             <div>
-                <label className={labelClass}>Diagnosis</label>
+                <label className="field-label">Diagnosis</label>
                 <textarea
                     value={fields.diagnosis}
                     disabled={saving}
                     onChange={(e) => updateField("diagnosis", e.target.value)}
-                    className={`${inputClass} min-h-[90px] resize-none`}
+                    className="field min-h-[90px] resize-none"
                 />
             </div>
 
             <div>
-                <label className={labelClass}>Treatment</label>
+                <label className="field-label">Treatment</label>
                 <textarea
                     value={fields.treatment}
                     disabled={saving}
                     onChange={(e) => updateField("treatment", e.target.value)}
-                    className={`${inputClass} min-h-[90px] resize-none`}
+                    className="field min-h-[90px] resize-none"
                 />
             </div>
 
             <div>
-                <label className={labelClass}>Follow up</label>
+                <label className="field-label">Follow up</label>
                 <input
                     type="text"
                     value={fields.follow_up}
                     disabled={saving}
                     onChange={(e) => updateField("follow_up", e.target.value)}
-                    className={inputClass}
+                    className="field"
                 />
             </div>
 
-            {error && <p className="font-mono text-xs uppercase tracking-wider text-destructive bg-rose-50 border border-rose-200 rounded-lg p-3">{error}</p>}
+            {error && <p className="alert-error">{error}</p>}
 
             <div className="flex items-center gap-3.5 pt-1">
                 <button
                     onClick={saveEditedSummary}
                     disabled={saving || isUnchanged}
-                    className="neu-card bg-primary hover:bg-navy-elevated text-white rounded-md px-4 py-2 border border-navy-elevated text-[11px] font-bold uppercase tracking-wider transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="btn-secondary"
                 >
-                    {saving ? "Saving..." : "Save"}
+                    {saving ? "Saving..." : "Save changes"}
                 </button>
 
                 {saved && (
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-navy-elevated flex items-center gap-1.5 animate-fade-in">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-hp-green">
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                         </svg>

@@ -8,6 +8,8 @@ import { enqueue, isQueueEnabled } from "../jobs/queue";
 import { consultationSummarySchema, ConsultationSummary } from "../../schemas/schema.llmAnswer";
 import type { SignApproval } from "../../schemas/schema.patientMemory";
 import * as patientRepository from "../patient/patient.repository";
+import { createFromSignedPlan } from "../followUp/followUp.service";
+import { logger } from "../../config/logger";
 import * as consultationRepository from "./consultation.repository";
 import { toPage, Page } from "../../utils/pagination";
 import type { ConsultationListQuery } from "../../schemas/schema.pagination";
@@ -281,6 +283,13 @@ export async function signConsultationService(
   // nothing was updated, so another request signed it between the check and the write
   if (!signedConsultation) {
     throw new ConflictError("Consultation is already signed");
+  }
+
+  try {
+    await createFromSignedPlan(doctor_id, patient_id, consultation_id, summary.follow_up);
+  } catch (error) {
+    // swallowed on purpose: the note is already signed, a missing task must not report a failure
+    logger.warn({ reason: (error as Error).message }, "follow up not created");
   }
 
   if (isQueueEnabled() && !(await enqueue("index", { consultationId: consultation_id, doctorId: doctor_id }))) {

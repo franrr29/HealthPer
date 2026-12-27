@@ -285,3 +285,25 @@ export function formatPatientMemoryForPrompt(patientMemory: PatientMemoryRow | n
 
   return lines.length > 0 ? lines.join("\n") : null;
 }
+
+export const BRIEF_SYSTEM_PROMPT = `
+You prepare a physician for a patient visit that is about to start.
+Use ONLY the information in the message. Never invent findings, results or medications.
+Write in English, short and concrete.
+Respond ONLY with a JSON object:
+{
+  "overview": "two or three sentences on who the patient is clinically and where things stand",
+  "pending": ["things planned in earlier visits that should be checked today"],
+  "ask": ["up to four questions worth asking today"]
+}
+
+${DATA_RULE}
+`.trim();
+
+export function buildBriefPrompt(reason: string, memory: string | null, history: string): string {
+  return [
+    asData("visit_reason", reason),
+    asData("patient_memory", memory ?? "No patient memory yet."),
+    asData("signed_visits", history),
+  ].join("\n\n");
+}

@@ -8,7 +8,8 @@ import { LoadMoreButton } from "@/components/common/LoadMoreButton";
 import { useDeletePatientMutation } from "@/hooks/usePatientMutation";
 import PatientChatWidget from "@/components/common/ChatPatientMessage";
 import { PatientInfoHeader } from "./PatientInfoHeader";
-import { PatientMemoryCard } from "./PatientMemoryCard";
+import PatientMemory from "@/components/common/PatientMemory";
+import Reveal from "@/components/common/Reveal";
 import { ConsultationHistoryList } from "./ConsultationHistoryList";
 import { DeleteConfirmModal } from "./DeleteConfirmModal";
 
@@ -59,51 +60,44 @@ export default function PatientDetails() {
       navigate(`/patients/${patient.id}/consultations/${newConsultation.id}`);
     } catch (error) {
       console.error("Error creating consultation:", error);
-      setCreateError("Error creating consultation");
+      setCreateError("We could not start the visit");
     }
   }
 
   if (patientLoading || consultationsLoading) {
-    return (
-      <div className="p-8 font-mono text-xs uppercase tracking-wider text-muted-foreground animate-pulse">
-        Loading patient record...
-      </div>
-    );
+    return <p className="animate-pulse p-8 text-hp-ink-2">Opening the chart...</p>;
   }
 
   if (patientError || consultationsError) {
     return (
-      <div className="p-6 border border-rose-300 bg-rose-50/50 text-destructive text-xs font-semibold rounded-xl flex justify-between items-center neu-surface">
-        <span>Error loading patient data</span>
-        <button
-          onClick={() => window.location.reload()}
-          className="font-bold underline underline-offset-2 hover:opacity-80 transition-opacity"
-        >
-          Retry
-        </button>
+      <div className="alert-error flex items-center justify-between p-6">
+        <span>We could not load this patient</span>
+        <button onClick={() => window.location.reload()} className="font-bold underline">Retry</button>
       </div>
     );
   }
 
   if (!patient) {
-    return (
-      <div className="p-8 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-        Patient not found
-      </div>
-    );
+    return <p className="p-8 text-hp-ink-2">Patient not found</p>;
   }
 
   return (
-    <div className="max-w-5xl mx-auto my-4 mb-8 space-y-6 transition-all duration-300 ease-in-out">
+    <div className="space-y-6 pb-20">
       <PatientInfoHeader patient={patient} onDeleteClick={() => setShowDeleteModal(true)} />
 
-      {memory && <PatientMemoryCard memory={memory} />}
+      {memory && (
+        <Reveal>
+          <PatientMemory memory={memory} />
+        </Reveal>
+      )}
 
-      <ConsultationHistoryList
-        consultations={consultations}
-        createError={createError}
-        onCreateConsultation={handleCreateConsultation}
-      />
+      <Reveal>
+        <ConsultationHistoryList
+          consultations={consultations}
+          createError={createError}
+          onCreateConsultation={handleCreateConsultation}
+        />
+      </Reveal>
 
       <LoadMoreButton hasMore={hasNextPage} isLoading={isFetchingNextPage} onClick={() => fetchNextPage()} />
 

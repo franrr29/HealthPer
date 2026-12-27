@@ -3,6 +3,7 @@
 import {Request,Response, NextFunction } from "express";
 import { getDoctorByIdService, getDoctorInsightsService, getDoctorStatsByIdService, getRecentActivityService, getTopConditionsService } from "./doctor.service";
 import { getAiUsage } from "../ai/aiLog.service";
+import { readEvalReport } from "../ai/evalReport";
 
 
 export async function getDoctorData(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -150,6 +151,18 @@ export async function getTopConditions(req: Request, res: Response, next: NextFu
 
             data: topConditions
         });
+
+    } catch (error) {
+
+        next(error);
+    }
+}
+
+export async function getDoctorEvalReport(_req: Request, res: Response, next: NextFunction): Promise<void> {
+
+    try {
+
+        res.status(200).json({ success: true, data: await readEvalReport() });
 
     } catch (error) {
 

@@ -1,60 +1,64 @@
-import { Reveal } from "@/components/common/Reveal";
-import { CountUp } from "@/components/common/CountUp";
-
-export function MetricsSection() {
+import Reveal from "@/components/common/Reveal";
+function Metric({ value, label, children }: { value: string; label: string; children: React.ReactNode }) {
   return (
-    <section id="metrics" className="relative overflow-hidden px-6 py-24 text-white/90 sm:px-8 sm:py-32">
-      <div className="absolute inset-0">
-        <img src="/dentist.jpg" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-br from-hp-clinic-ink/70 to-hp-clinic-deep/60" />
+    <div className="min-w-0 flex-[1_1_200px] px-5.5 py-5 shadow-[1px_0_0_var(--color-hp-line),0_1px_0_var(--color-hp-line)]">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <span className="text-[38px] leading-none text-hp-green">{value}</span>
+        <span className="text-[15px] font-bold">{label}</span>
       </div>
+      <div aria-hidden="true">{children}</div>
+    </div>
+  );
+}
 
-      <div className="relative mx-auto max-w-[1140px]">
-        <Reveal className="mb-14 flex items-center gap-3.5 text-[11px] uppercase tracking-[0.18em] text-white/70">
-          <span className="h-px flex-1 bg-white/20" />
-          Section 04 / Benchmarks — validated on 136+ trial encounters
-        </Reveal>
-
-        <div className="grid grid-cols-1 items-end gap-16 lg:grid-cols-[1.05fr_1fr]">
-          <Reveal>
-            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/70">/A · Transcription accuracy</div>
-            <div className="mt-4 text-[72px] font-semibold leading-none text-white sm:text-[104px] lg:text-[clamp(88px,10vw,160px)]">
-              <CountUp value={98.4} decimals={1} />
-              <span className="text-hp-clinic-light">%</span>
-            </div>
-            <p className="mt-6 max-w-[420px] text-[16px] leading-relaxed text-white/70">
-              Whisper Large-v3 via Groq, benchmarked against physician-reviewed ground truth on multi-speaker clinical audio.
-            </p>
-          </Reveal>
-
-          <Reveal>
-            <div className="flex flex-col border-t border-white/[0.18]">
-              <div className="flex items-baseline justify-between border-b border-white/[0.14] py-5.5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/70">Pipeline latency</span>
-                <span className="text-[36px] font-semibold leading-none text-white sm:text-[44px]">
-                  &lt;<CountUp value={10} suffix="s" />
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between border-b border-white/[0.14] py-5.5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/70">Trial encounters</span>
-                <span className="text-[36px] font-semibold leading-none text-white sm:text-[44px]">
-                  <CountUp value={136} suffix="+" />
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between border-b border-white/[0.14] py-5.5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/70">Chart-time saved</span>
-                <span className="text-[36px] font-semibold leading-none text-white sm:text-[44px]">
-                  <CountUp value={62} suffix="%" />
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between py-5.5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/70">Memory sync</span>
-                <span className="text-[36px] italic leading-none text-white sm:text-[44px]">realtime</span>
-              </div>
-            </div>
-          </Reveal>
+export default function MetricsSection() {
+  return (
+    <section className="bg-hp-paper px-6 pb-14 pt-12">
+      <Reveal className="mx-auto max-w-[1120px]">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3.5">
+          <h2 className="text-[28px] font-semibold leading-tight">What it aims to change</h2>
+          <span className="rounded-md border border-hp-green px-3.5 py-2 text-sm font-bold text-hp-green">
+            Illustrative figures, not measured results
+          </span>
         </div>
-      </div>
+
+        <div className="flex flex-wrap overflow-clip rounded-[10px] border border-[#D9D5C8] bg-white">
+          <Metric value="98.4%" label="Transcription accuracy">
+            <div className="grid grid-cols-20 gap-0.5">
+              {Array.from({ length: 100 }, (_, i) => (
+                <span key={i} className={`h-1.5 rounded-[1px] ${i < 98 ? "bg-hp-green" : "bg-hp-line"}`} />
+              ))}
+            </div>
+          </Metric>
+
+          <Metric value="<10s" label="Pipeline latency">
+            <div className="h-3.5 overflow-clip rounded-full bg-hp-line">
+              <div className="h-3.5 w-[94%] origin-left animate-count rounded-full bg-hp-green" />
+            </div>
+            <div className="mt-2 flex justify-between text-[13px] text-hp-ink-3">
+              <span>Recording ends</span>
+              <span>10 s</span>
+            </div>
+          </Metric>
+
+          <Metric value="136+" label="Trial encounters">
+            <div className="flex flex-wrap gap-0.5">
+              {Array.from({ length: 136 }, (_, i) => (
+                <span key={i} className="h-1 w-1 rounded-full bg-hp-green" />
+              ))}
+            </div>
+          </Metric>
+
+          <Metric value="62%" label="Charting time saved">
+            <div className="text-[13px] text-hp-ink-3">
+              <p>Writing by hand</p>
+              <div className="mb-2.5 mt-1 h-3.5 rounded-full bg-[#B9B4A6]" />
+              <p>Reviewing a draft</p>
+              <div className="mt-1 h-3.5 w-[38%] rounded-full bg-hp-green" />
+            </div>
+          </Metric>
+        </div>
+      </Reveal>
     </section>
   );
 }

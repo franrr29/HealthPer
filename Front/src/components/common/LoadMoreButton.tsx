@@ -13,7 +13,7 @@ export function LoadMoreButton({ hasMore, isLoading, onClick }: LoadMoreButtonPr
         type="button"
         onClick={onClick}
         disabled={isLoading}
-        className="rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-wc-blue/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wc-blue disabled:opacity-50"
+        className="btn-secondary"
       >
         {isLoading ? "Loading…" : "Load more"}
       </button>

@@ -12,7 +12,7 @@ import { FollowUpsPanel } from "./FollowUpsPanel";
 import { RecentActivityList } from "./RecentActivityList";
 import { MonthlyChart } from "./MonthlyChart";
 import { PracticeMetrics } from "./PracticeMetrics";
-import { PendingBanner } from "./PendingBanner";
+import Reveal from "@/components/common/Reveal";
 import { PracticeSummary } from "./PracticeSummary";
 
 const PENDING_PREVIEW = 5;
@@ -68,8 +68,8 @@ export default function Dashboard() {
 
   if (isInsightsLoading || isDoctorLoading || isDoctorStatsLoading) {
     return (
-      <div className="p-8 text-sm text-muted-foreground animate-pulse">
-        Loading dashboard metrics...
+      <div className="animate-pulse p-8 text-hp-ink-2">
+        Getting your day ready...
       </div>
     );
   }
@@ -78,8 +78,8 @@ export default function Dashboard() {
 
   if (error) {
     return (
-      <div className="p-6 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-medium flex justify-between items-center">
-        <span>Error loading dashboard data: {error.message}</span>
+      <div className="flex items-center justify-between rounded-[10px] border border-red-300 bg-red-50 p-6 text-sm font-medium text-red-700">
+        <span>We could not load your dashboard: {error.message}</span>
         <button
           onClick={() => window.location.reload()}
           className="font-semibold underline underline-offset-2 hover:opacity-80 transition-opacity"
@@ -91,32 +91,48 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto my-4 mb-8 space-y-8 transition-all duration-300 ease-in-out">
-      <DoctorHeader doctorData={doctorData} />
+    <div className="space-y-8 pb-8">
+      <Reveal>
+        <DoctorHeader doctorData={doctorData} pendingCount={doctorStats?.pendingDrafts ?? 0} />
+      </Reveal>
 
-      <QuickActions />
+      <Reveal delay={100}>
+        <QuickActions />
+      </Reveal>
 
-      <PendingBanner count={doctorStats?.pendingDrafts ?? 0} />
+      <Reveal delay={200}>
+        <StatsRow
+          totalPatients={insights?.totalPatients ?? 0}
+          totalConsultations={doctorStats?.totalConsultations ?? 0}
+          pendingDrafts={doctorStats?.pendingDrafts ?? 0}
+        />
+      </Reveal>
 
-      <StatsRow
-        totalPatients={insights?.totalPatients ?? 0}
-        totalConsultations={doctorStats?.totalConsultations ?? 0}
-        pendingDrafts={doctorStats?.pendingDrafts ?? 0}
-      />
-
-      <PendingSignatures consultations={pending?.items} total={doctorStats?.pendingDrafts ?? 0} />
+      <Reveal>
+        <PendingSignatures consultations={pending?.items} total={doctorStats?.pendingDrafts ?? 0} />
+      </Reveal>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <FollowUpsPanel patients={followUps} />
-        <RecentActivityList activity={activity} />
+        <Reveal>
+          <FollowUpsPanel patients={followUps} />
+        </Reveal>
+        <Reveal delay={150}>
+          <RecentActivityList activity={activity} />
+        </Reveal>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <MonthlyChart months={insights?.monthlyConsultations} />
-        <PracticeMetrics insights={insights} />
+        <Reveal>
+          <MonthlyChart months={insights?.monthlyConsultations} />
+        </Reveal>
+        <Reveal delay={150}>
+          <PracticeMetrics insights={insights} />
+        </Reveal>
       </div>
 
-      <PracticeSummary topConditions={topConditions} />
+      <Reveal>
+        <PracticeSummary topConditions={topConditions} />
+      </Reveal>
     </div>
   );
 }

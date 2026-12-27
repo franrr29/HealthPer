@@ -25,7 +25,6 @@ export default function SendEmailPatient({ consultationId, patientId }: SendEmai
         enabled: step === "inputEmail",
     });
 
-    // genera el preview del email llamando al backend
     async function handleGeneratePreview() {
         setError(null);
         setStep("loadingPreview");
@@ -35,12 +34,11 @@ export default function SendEmailPatient({ consultationId, patientId }: SendEmai
             setPreviewHTML(html);
             setStep("preview");
         } catch (err) {
-            setError("Failed to generate preview");
+            setError("We could not build the preview");
             setStep("inputEmail");
         }
     }
 
-    // envia el email al paciente con el contenido aprobado
     async function handleSendEmail() {
         setError(null);
         setStep("sending");
@@ -50,7 +48,7 @@ export default function SendEmailPatient({ consultationId, patientId }: SendEmai
             setStep("sent");
             setTimeout(() => navigate(`/patients/${patientId}`), 1500);
         } catch (err) {
-            setError("Failed to send email");
+            setError("We could not send the email");
             setStep("preview");
         }
     }
@@ -62,13 +60,13 @@ export default function SendEmailPatient({ consultationId, patientId }: SendEmai
                 <div className="flex gap-3">
                     <button
                         onClick={() => setStep("inputEmail")}
-                        className="neu-card bg-primary hover:bg-navy-elevated text-white rounded-md px-4 py-2 text-xs font-bold uppercase tracking-wider border border-navy-elevated transition-all duration-200"
+                        className="btn-primary"
                     >
-                        Send summary to patient
+                        Email the summary
                     </button>
                     <button
                         onClick={() => navigate(`/patients/${patientId}`)}
-                        className="neu-card bg-card text-foreground hover:brightness-95 rounded-xl px-4 py-2 border border-border text-xs font-bold uppercase tracking-wider transition-all duration-200"
+                        className="btn-secondary"
                     >
                         Skip
                     </button>
@@ -78,12 +76,12 @@ export default function SendEmailPatient({ consultationId, patientId }: SendEmai
             {step === "inputEmail" && (
                 <div className="space-y-3">
                     <p className="text-sm text-foreground">
-                        Sending to: <span className="font-bold">{patient?.email || "This patient has no registered email"}</span>
+                        We will send it to: <span className="font-bold">{patient?.email || "This patient has no registered email"}</span>
                     </p>
                     <button
                         onClick={handleGeneratePreview}
                         disabled={!patient?.email}
-                        className="neu-card bg-primary hover:bg-navy-elevated text-white rounded-md px-4 py-2 text-xs font-bold uppercase tracking-wider border border-navy-elevated transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="btn-primary"
                     >
                         Generate preview
                     </button>
@@ -91,27 +89,27 @@ export default function SendEmailPatient({ consultationId, patientId }: SendEmai
             )}
 
             {step === "loadingPreview" && (
-                <div className="flex items-center gap-2.5 text-xs text-navy-elevated bg-muted p-3 rounded-lg border border-accent animate-pulse">
-                    <span className="w-3.5 h-3.5 rounded-full border-2 border-navy-elevated border-t-transparent animate-spin" />
+                <div className="loading-box">
+                    <span className="spinner" />
                     Generating email preview...
                 </div>
             )}
 
             {step === "preview" && (
                 <div className="space-y-4">
-                    <div className="rounded-lg border border-border bg-white p-4 shadow-sm"
+                    <div className="card p-4 text-sm"
                          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(previewHTML, EMAIL_PREVIEW_SANITIZE_CONFIG) }}
                     />
                     <div className="flex gap-3">
                         <button
                             onClick={handleSendEmail}
-                            className="neu-card bg-navy-elevated hover:brightness-110 text-white rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider border border-navy-elevated/60 transition-all duration-200"
+                            className="btn-primary"
                         >
                             Confirm and send
                         </button>
                         <button
                             onClick={() => setStep("inputEmail")}
-                            className="neu-card bg-card text-foreground hover:brightness-95 rounded-xl px-4 py-2 border border-border text-xs font-bold uppercase tracking-wider transition-all duration-200"
+                            className="btn-secondary"
                         >
                             Back
                         </button>
@@ -120,20 +118,20 @@ export default function SendEmailPatient({ consultationId, patientId }: SendEmai
             )}
 
             {step === "sending" && (
-                <div className="flex items-center gap-2.5 text-xs text-navy-elevated bg-muted p-3 rounded-lg border border-accent animate-pulse">
-                    <span className="w-3.5 h-3.5 rounded-full border-2 border-navy-elevated border-t-transparent animate-spin" />
+                <div className="loading-box">
+                    <span className="spinner" />
                     Sending email...
                 </div>
             )}
 
             {step === "sent" && (
-                <div className="text-xs font-bold text-navy-elevated bg-muted border border-accent rounded-lg p-4 text-center animate-pulse">
-                    Email sent successfully. Redirecting...
+                <div className="rounded-[10px] bg-accent p-4 text-center text-sm font-bold text-hp-green">
+                    Email sent. Taking you back...
                 </div>
             )}
 
             {error && (
-                <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-3">
+                <p className="alert-error">
                     {error}
                 </p> )}
         </div>

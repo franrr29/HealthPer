@@ -9,15 +9,15 @@ interface PracticeSummaryProps {
 
 export function PracticeSummary({ topConditions }: PracticeSummaryProps) {
   return (
-    <details id="practice-summary" className="group neu-card rounded-2xl border border-border bg-card">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-6 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wc-blue [&::-webkit-details-marker]:hidden">
+    <details id="practice-summary" className="group rounded-[10px] border border-[#D9D5C8] bg-[#EAF1EF]">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 [&::-webkit-details-marker]:hidden">
         <span>
-          <span className="block text-lg font-semibold text-foreground">Practice summary</span>
-          <span className="block text-sm text-muted-foreground">Most frequent chronic conditions and reported allergies across your patients</span>
+          <span className="block text-xl font-semibold tracking-tight">What your patients have in common</span>
+          <span className="block text-sm text-hp-ink-2">Most frequent chronic conditions and reported allergies</span>
         </span>
-        <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-hp-green transition-transform group-open:rotate-180" />
       </summary>
-      <div className="grid grid-cols-1 gap-6 px-6 pb-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 px-5 pb-5 lg:grid-cols-2">
         <ChronicConditionsPanel items={topConditions?.topChronicDiseases} />
         <AllergiesPanel items={topConditions?.topAllergies} />
       </div>

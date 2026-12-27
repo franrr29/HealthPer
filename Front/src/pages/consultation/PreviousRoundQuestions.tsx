@@ -1,4 +1,3 @@
-import { ListChecks } from "lucide-react";
 import type { SuggestedQuestion } from "@/types/suggestedQuestions";
 
 interface PreviousRoundQuestionsProps {
@@ -12,20 +11,12 @@ export default function PreviousRoundQuestions({ questions }: PreviousRoundQuest
   }
 
   return (
-    <div className="max-h-80 overflow-y-auto rounded-lg bg-muted p-4 space-y-3 border border-border">
-      <div className="flex items-center gap-1.5 sticky top-0 bg-muted/95 backdrop-blur-sm pb-2 -mx-1 px-1">
-        <ListChecks className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="font-display text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          Questions to address
-        </span>
-      </div>
+    <div className="max-h-80 space-y-3 overflow-y-auto rounded-[10px] bg-hp-paper p-4">
+      <p className="text-[13px] font-bold text-hp-green">Still worth asking</p>
       {questions.map((q, i) => (
-        <div
-          key={i}
-          className="rounded-lg bg-white px-5 py-4 border border-border hover:shadow-sm transition-shadow duration-200"
-        >
-          <p className="font-display text-sm font-bold text-foreground leading-snug">{q.question}</p>
-          <p className="text-xs font-medium text-muted-foreground leading-relaxed mt-2">{q.reason}</p>
+        <div key={i} className="border-l-3 border-hp-green pl-3">
+          <p className="text-sm font-bold">{q.question}</p>
+          <p className="mt-1 text-[13px] text-hp-ink-2">{q.reason}</p>
         </div>
       ))}
     </div>

@@ -32,3 +32,4 @@ coverage
 Thumbs.db
 # Database dumps/backups
 *.sql
+!sql/*.sql

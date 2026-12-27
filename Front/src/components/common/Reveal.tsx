@@ -1,21 +1,37 @@
-import { useReveal } from "./useReveal";
+import { useEffect, useRef, useState } from "react";
 
-// envuelve cualquier contenido y lo hace aparecer con un fade + subida suave al scrollear
-export function Reveal({children,delayMs = 0,durationMs = 700,className = "",
-}: {children: React.ReactNode;delayMs?: number;durationMs?: number;className?: string;}) {
-  
-  const { ref, visible } = useReveal();
+type RevealProps = {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+};
+
+export default function Reveal({ children, className = "", delay = 0 }: RevealProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -80px 0px" }
+    );
+
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
       ref={ref}
-      // cuando visible pasa a true, sube a su lugar y se muestra con fade
-      className={`motion-reduce:transition-none ${
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+      className={`transition-[opacity,translate] duration-700 ease-out motion-reduce:transition-none ${
+        isVisible ? "" : "motion-safe:translate-y-10 motion-safe:opacity-0"
       } ${className}`}
-      style={{
-        transition: `opacity ${durationMs}ms ease-out ${delayMs}ms, transform ${durationMs}ms ease-out ${delayMs}ms`,
-      }}
+      style={{ transitionDelay: `${delay}ms` }}
     >
       {children}
     </div>

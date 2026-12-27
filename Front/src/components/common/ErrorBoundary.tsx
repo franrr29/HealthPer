@@ -24,10 +24,10 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, { hasError: bool
     if (this.state.hasError) {
       return (
         <div className="flex flex-col items-center justify-center h-screen gap-4">
-          <h1 className="text-xl font-semibold">Something went wrong</h1>
+          <h1 className="page-title">Something went wrong</h1>
           <button
             onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-navy text-white rounded hover:opacity-90"
+            className="btn-primary"
           >
             Reload page
           </button>
