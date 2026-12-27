@@ -1,155 +1,99 @@
 # 🩺 HealthPer
 
-A web app for doctors to record consultations, get them transcribed and summarized by AI, and keep a running memory of each patient's history that they can query in plain language.
+**An AI copilot for medical visits: record the consultation, get a structured note, sign it, and never lose a follow-up.**
 
-## 🎬 Demo
+🔗 [healthper.online](https://healthper.online) · 👤 One-click demo, no account needed · 🧪 Fictitious data only
 
-**Live app:** [healthper.online](https://healthper.online) · **Try it without an account:** click **"Recruiter Preview"** on the login screen. It logs you in as a demo doctor with sample patients and consultations already loaded — no credentials needed. It's gated by an `ALLOW_DEMO` env flag on the backend, so it can be disabled without touching code.
+> 🚧 The live demo is temporarily offline while the backend hosting is being moved.
 
-## 🔄 Consultation Flow
+## ✨ What it does
 
-The core workflow follows a multi-step pipeline from live audio to the patient's inbox:
-
-1. **🎙️ Record** — The doctor starts a live recording. The system captures multi-speaker clinical audio in the browser.
-2. **⏸️ Pause & Get Suggested Questions** — The doctor can pause at any point. The system analyzes the current conversation combined with the patient's full medical history and generates context-aware follow-up questions the doctor might want to ask.
-3. **▶️ Resume** — The doctor resumes recording and continues the consultation. This pause/resume cycle can happen as many times as needed.
-4. **⏹️ Stop & Transcribe** — When the consultation is complete, the doctor stops the recording. The audio is transcribed with Whisper (via Groq) preserving clinical terminology and speaker turns.
-5. **📋 Summarize** — A structured clinical summary (chief complaint, symptoms, diagnosis, treatment, follow-up) is generated with gpt-oss-120b (Groq), falling back to gpt-oss-20b. The doctor can review and edit it before signing.
-6. **📧 Deliver** — The signed summary is sent to the patient's inbox as a clear, plain-language email via Resend — without blocking the clinical workflow.
-
-## ⚙️ What happens behind the scenes
-
-- Signing a consultation locks it with a server-side timestamp and also updates two things in the same transaction: the transcript is chunked, embedded (Gemini) and indexed for retrieval, and the patient's long-term memory (chronic conditions, allergies, medications, recurring symptoms, master summary) is merged with the new summary through another LLM call. Both run inside the sign request today.
-- Doctors can ask free-text questions about a patient's history through a chat widget; answers are grounded in a hybrid RAG pipeline (cosine similarity + MySQL FULLTEXT, combined with Reciprocal Rank Fusion) over that patient's indexed consultations.
-- Auth supports email/password with password reset and email verification, Google sign in, and the one-click demo login described above.
-- The dashboard shows pending signatures, recent activity, and the doctor's most common chronic conditions/allergies across all patients.
-
-## 🧱 Stack
-
-| Layer | Tech |
+| | |
 |---|---|
-| **Frontend** | React 19, TypeScript, Vite, TanStack Query, React Router v7, Tailwind CSS v4, Radix UI / shadcn, Motion (Framer Motion), Axios |
-| **Backend** | Node.js, Express 5, TypeScript, Zod, Better Auth (database sessions, Google sign in) |
-| **AI / LLMs** | Groq (gpt-oss-120b with gpt-oss-20b as fallback for summaries/chat/suggested questions, Whisper large-v3 for transcription), Google Gemini (`gemini-embedding-001` for embeddings) |
-| **Database** | MySQL (`mysql2`) — hybrid retrieval via in-app cosine similarity + native MySQL FULLTEXT, no dedicated vector DB |
-| **Email** | Resend (transactional email with patient-friendly summaries) |
-| **Monitoring** | UptimeRobot (keep-alive ping for Render free tier) |
-| **Deployment** | Render (backend), Vercel (frontend) |
-| **Testing** | Jest, Supertest, ts-jest |
+| 🎙️ **Record and transcribe** | Pause at any moment and get follow-up questions based on the patient's history |
+| 📋 **Structured notes** | Complaint, symptoms, diagnosis, treatment and follow-up, editable by the doctor |
+| ✍️ **Human in the loop** | The doctor reviews every change to the patient's memory before signing |
+| 💬 **Ask the chart** | Plain-language questions, answered only from that patient's records |
+| 🗓️ **Schedule** | Weekly agenda with an AI brief before each visit |
+| ✅ **Follow-ups** | Signing a note turns its plan into a task with a due date |
+| 📧 **Patient email** | A plain-language summary of the visit |
+| 📊 **AI quality** | Eval results, tokens, latency, estimated cost, failures and flagged inputs |
+
+## 🧠 Why it's more than an LLM wrapper
+
+- 🔁 **Resilient:** retries with backoff, model fallback (Groq → Gemini) and a circuit breaker
+- 🧪 **Evaluated:** Spanish test cases with rule checks and an LLM judge (`npm run evals`), including prompt injection attacks
+- 🛡️ **Defensive:** data kept apart from instructions, hidden characters stripped, injection attempts flagged
+- 🔧 **Safe tool calling:** the chat model requests read-only tools; the code sets `doctor_id` and `patient_id`, never the model
+- 🔎 **Hybrid RAG:** cosine similarity and MySQL FULLTEXT, merged with Reciprocal Rank Fusion
+- ⚡ **Background jobs:** BullMQ and Redis for summaries and indexing
+- 💸 **Cost control:** rate limits and daily AI quotas
 
 ## 🏗️ Architecture
 
-The backend is organized into domain modules (`auth`, `patient`, `doctor`, `consultation`, `email`, `ai`) instead of flat layer folders — each module keeps its controller, service and routes together. `ai/` is the exception: it has no routes of its own, it's internal infrastructure consumed by `consultation` (summaries, indexing, suggested questions) and `patient` (RAG chat).
-
-**Auth flow:** Better Auth sessions stored in MySQL, sent in an httpOnly cookie (`sameSite=none` and `secure` in production, `lax` in development), with a required custom header on state-changing requests against CSRF. Sessions last 7 days, are extended while in use, and are revoked on sign out or password reset. The library is called from the `/auth/*` routes, so rate limits and feature flags apply to it.
-
-**RAG pipeline:** when a consultation is signed, its transcript is split into chunks, embedded with Gemini, and stored in MySQL. When a doctor asks a question, the pipeline ranks chunks by cosine similarity and by MySQL FULLTEXT independently, fuses both rankings with Reciprocal Rank Fusion, and feeds the top chunks into the LLM prompt.
-
-**Suggested questions:** when the doctor pauses the recording, the current partial transcript is sent along with the patient's stored medical history to the LLM. The model generates targeted follow-up questions that help the doctor cover diagnostic gaps — grounded in what was already discussed and what the patient's history suggests.
-
-## 🧠 Technical decisions
-
-**Hybrid RAG instead of vector-only search.** Pure embedding similarity misses exact clinical terms (drug names, specific wording a doctor used); keyword search misses paraphrased context. Reciprocal Rank Fusion combines both rankings without having to hand-tune a similarity weight. There's also no dedicated vector database — embeddings are stored as JSON in a MySQL column and cosine similarity is computed in the Node process, because retrieval is always scoped to one patient's chunks (a few dozen rows, not millions), so a separate vector store would be operational overhead for no real benefit at this scale.
-
-**`doctor_id` baked into every query, not just the auth middleware.** Every patient/consultation lookup joins or filters on `doctor_id` directly in the SQL, instead of trusting a resource ID from the URL and checking ownership afterward. This is what the IDOR test in `patients.test.ts` actually verifies — that a doctor can't reach another doctor's patient by guessing an ID.
-
-**Database sessions instead of stateless JWTs.** A session can be revoked at once, at the cost of one lookup per authenticated request.
-
-**Patient memory is merged incrementally, not re-summarized from scratch.** Each signed consultation sends the previous `patient_memory` row plus the new summary to the LLM, which returns a merged version. This keeps the prompt (and the cost) roughly constant no matter how many consultations a patient accumulates, instead of growing with the full history every time.
-
-**Context-aware suggested questions over generic templates.** Instead of showing a static list of follow-up questions, the system builds the prompt from the live transcript plus the patient's full history. This means the suggestions adapt to what has already been discussed and what the patient's background indicates — a patient with a history of hypertension gets different follow-ups than one with asthma.
-
-## 🧪 Testing
-
-Backend integration tests use Jest + Supertest against the actual Express app and a real MySQL database (a separate `healthper_test` DB via `.env.test`) — repositories aren't mocked, only the LLM/OpenAI client is, in the two suites that would otherwise hit Groq for real. Coverage includes:
-
-- **Auth:** register, login, wrong password, nonexistent user, missing/invalid token
-- **Patients:** CRUD, validation errors, and an explicit IDOR test (one doctor can't reach another doctor's patient)
-- **Consultations:** signing (success, already-signed, missing summary, not found), editing the summary, generating the summary
-- **Health check** and env sanity check
-
-```bash
-npm test
+```mermaid
+flowchart LR
+    UI[React app] --> API[Express API]
+    API --> DB[(MySQL)]
+    API --> Q[[BullMQ + Redis]]
+    Q --> W[Worker]
+    W --> DB
+    API --> AI[Groq · Gemini]
+    W --> AI
+    API --> R[Resend]
 ```
 
-There are no frontend tests yet.
+Modular monolith with `Controller → Service → Repository` layers. SQL lives only in repositories, is always parameterized, and every patient lookup is scoped by `doctor_id`.
 
-## 📌 Scope decisions
+## 🧱 Stack
 
-- **RBAC:** the schema already supports roles (`doctor`/`admin`) and the role is embedded in the JWT, but the MVP is single-role so enforcement isn't wired up yet — adding it is a middleware change, not a schema change.
-- **Observability tables:** `ai_logs` (LLM cost/latency) and `audit_log` (action auditing) are defined in the schema and ready to receive data; wiring them up is next after deploy stabilizes.
-- **Frontend tests:** not yet — backend coverage was prioritized first given the auth and IDOR surface area.
+**Frontend:** React 19 · TypeScript · Vite · Tailwind CSS v4 · shadcn/ui · TanStack Query
+**Backend:** Node.js · Express 5 · TypeScript · Zod · Better Auth
+**Data:** MySQL (raw SQL) · Redis · BullMQ
+**AI:** Groq (gpt-oss, Whisper) · Gemini (embeddings, last-resort model) · LangSmith
+**Testing:** Jest · Supertest
+
+## 🤔 Key decisions
+
+- **No vector database:** retrieval is scoped to one patient, so a few dozen chunks are compared in memory.
+- **Database sessions over JWT:** access can be revoked instantly, at the cost of one lookup per request.
+- **Incremental patient memory:** each signed note is merged into the previous memory, so prompt size stays roughly flat.
+- **Queue with a fallback:** without Redis the app still works, just synchronously.
 
 <details>
-<summary><strong>🚀 Running it locally</strong></summary>
+<summary><strong>🚀 Run it locally</strong></summary>
 
-Requires Node.js and a running MySQL instance.
+Requires Node.js 22+ and MySQL 8. Redis is optional.
 
 ```bash
 git clone https://github.com/franrr29/HealthPer.git
 cd HealthPer
 npm install
-```
 
-Create the database and load the schema:
-
-```bash
 mysql -u root -p -e "CREATE DATABASE healthper"
 mysql -u root -p healthper < schema.sql
+
+cp .env.example .env                    # fill in your keys
+npx tsx src/seeds/seedDemo.ts           # demo account and patients
+npm run dev                             # API
+npm run worker                          # only if REDIS_URL is set
 ```
-
-A database created before Better Auth needs `sql/001_better_auth.sql` run once instead. In Google Cloud Console, the authorized redirect URI is `<BETTER_AUTH_URL>/api/auth/callback/google`.
-
-Create a `.env` file at the project root with:
-
-```
-PORT=
-DB_HOST=
-DB_PORT=
-DB_USER=
-DB_PASSWORD=
-DB_NAME=
-BETTER_AUTH_SECRET=
-BETTER_AUTH_URL=http://localhost:4000
-NODE_ENV=
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-GROQ_API_KEY=
-GEMINI_API_KEY=
-FRONTEND_URL=
-ALLOW_REGISTER=
-ALLOW_DEMO=
-RESEND_API_KEY=
-EMAIL_FROM=HealthPer <onboarding@resend.dev>
-```
-
-Run the backend:
-
-```bash
-npm run dev
-```
-
-In a separate terminal, set up the frontend:
 
 ```bash
 cd Front
 npm install
-```
-
-Create `Front/.env`:
-
-```
-VITE_API_URL=
-```
-
-Run it:
-
-```bash
+cp .env.example .env
 npm run dev
 ```
 
+**Tests:** create a `healthper_test` database, add a `.env.test`, then run `npm test`.
+
 </details>
 
-## 👤 Author
+## 🗺️ Next
 
-**Francisco Rodríguez** — [LinkedIn](https://www.linkedin.com/in/franrod-dev/) · [GitHub](https://github.com/franrr29)
+CI pipeline · frontend tests · harder evals for the chat tools and visit brief · code splitting
+
+## 👨‍💻 Author
+
+**Francisco Rodríguez** · [LinkedIn](https://www.linkedin.com/in/franrod-dev/) · [GitHub](https://github.com/franrr29)
